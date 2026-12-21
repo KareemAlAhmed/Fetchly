@@ -1,0 +1,17 @@
+# Secrets: never committed, never shipped.
+#   update-signing-key.pem signs Fetchly's updates (lose it and no installed copy accepts an update);
+#   browser-extension-key.pem fixes the extension's id.
+keys/
+*.pem
+
+# Build output
+bin/
+obj/
+installer/out/
+mediadetect/*.exe
+installer/tools/signfeed/signfeed.exe
+
+# Editors
+.vs/
+.vscode/
+*.user

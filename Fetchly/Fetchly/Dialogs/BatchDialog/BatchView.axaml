@@ -1,0 +1,150 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Fetchly.Dialogs.BatchDialog"
+        xmlns:ctl="using:Fetchly.Controls"
+        mc:Ignorable="d" d:DesignWidth="680" d:DesignHeight="520"
+        x:Class="Fetchly.Dialogs.BatchDialog.BatchView"
+        x:DataType="vm:BatchViewModel"
+        x:CompileBindings="True"
+        Title="Batch download"
+        SizeToContent="WidthAndHeight" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        WindowDecorations="None"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        Foreground="{DynamicResource Fx.Text}" FontSize="13">
+
+    <Design.DataContext>
+        <vm:BatchViewModel />
+    </Design.DataContext>
+
+    <Window.Styles>
+        <!-- The two ways to give the links: Fetchly's blue on the chosen one. -->
+        <Style Selector="ToggleButton.seg">
+            <Setter Property="Background" Value="{DynamicResource Fx.Raised}" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.TextMute}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="ToggleButton.seg:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Fx.Accent}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="ToggleButton.seg:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Fx.Accent}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Border.field">
+            <Setter Property="Background" Value="{DynamicResource Fx.Raised}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Height" Value="34" />
+        </Style>
+        <Style Selector="ProgressBar.batch">
+            <Setter Property="Height" Value="4" />
+            <Setter Property="MinHeight" Value="4" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Accent}" />
+            <Setter Property="Background" Value="{DynamicResource Fx.Raised}" />
+        </Style>
+    </Window.Styles>
+
+    <Border Width="600" Margin="48" Padding="24" PointerPressed="OnCardPressed"
+            CornerRadius="12" BorderThickness="1"
+            BorderBrush="{DynamicResource Fx.Line}" Background="{DynamicResource Fx.Panel}"
+            BoxShadow="0 20 60 0 #59000000">
+        <StackPanel Spacing="14">
+            <!-- Header -->
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="Batch download" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="ghost" Width="36" Height="36" Padding="0"
+                        BorderThickness="0" Background="Transparent" Command="{Binding CancelCommand}"
+                        ToolTip.Tip="Close (Esc)" AutomationProperties.Name="Close">
+                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Stop}" Width="18" Height="18" />
+                </Button>
+            </Grid>
+
+            <StackPanel Spacing="14" IsEnabled="{Binding IsIdle}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ToggleButton Classes="seg" Content="Numbered address" IsChecked="{Binding NumberedMode}"
+                                  AutomationProperties.Name="Numbered address" />
+                    <ToggleButton Classes="seg" Content="List of links" IsChecked="{Binding ListMode}"
+                                  AutomationProperties.Name="List of links" />
+                </StackPanel>
+
+                <!-- A numbered address -->
+                <StackPanel Spacing="10" IsVisible="{Binding IsNumbered}">
+                    <Border Classes="field">
+                        <TextBox Classes="bare" Text="{Binding Pattern}" VerticalAlignment="Center"
+                                 PlaceholderText="https://example.com/photos/img_*.jpg" AutomationProperties.Name="Address" />
+                    </Border>
+                    <Grid ColumnDefinitions="Auto,90,Auto,90,*,Auto" >
+                        <TextBlock Text="From" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <Border Grid.Column="1" Classes="field">
+                            <TextBox Classes="bare" Text="{Binding From}" VerticalAlignment="Center" AutomationProperties.Name="From" />
+                        </Border>
+                        <TextBlock Grid.Column="2" Text="to" VerticalAlignment="Center" Margin="12,0,10,0" />
+                        <Border Grid.Column="3" Classes="field">
+                            <TextBox Classes="bare" Text="{Binding To}" VerticalAlignment="Center" AutomationProperties.Name="To" />
+                        </Border>
+                        <ComboBox Grid.Column="5" MinWidth="170" VerticalAlignment="Center"
+                                  ItemsSource="{Binding DigitOptions}" SelectedItem="{Binding Digits}"
+                                  AutomationProperties.Name="Digits" />
+                    </Grid>
+                    <TextBlock Classes="mute" FontSize="12" TextWrapping="Wrap"
+                               Text="The * is replaced by each number from From to To (or each letter, a to z). Choose digits when the site numbers its files 01, 02 … or 001, 002 …" />
+                </StackPanel>
+
+                <!-- A list -->
+                <StackPanel Spacing="8" IsVisible="{Binding IsList}">
+                    <Border Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="10,6" Height="170">
+                        <TextBox Classes="bare" Text="{Binding ListText}" AcceptsReturn="True" TextWrapping="NoWrap"
+                                 VerticalContentAlignment="Top" PlaceholderText="Paste links here, one per line"
+                                 AutomationProperties.Name="Links" />
+                    </Border>
+                    <TextBlock Classes="mute" FontSize="12" TextWrapping="Wrap"
+                               Text="Links to files, and to video pages (YouTube and the like): each is looked up and its best quality added." />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- What will be added -->
+            <TextBlock Text="{Binding Preview}" TextWrapping="Wrap" FontSize="12" MaxLines="3" TextTrimming="CharacterEllipsis"
+                       Classes="mute" IsVisible="{Binding !PreviewIsError}" AutomationProperties.Name="Preview" />
+            <TextBlock Text="{Binding Preview}" TextWrapping="Wrap" FontSize="12"
+                       Foreground="{DynamicResource Fx.ErrText}" IsVisible="{Binding PreviewIsError}" AutomationProperties.Name="Problem" />
+
+            <!-- Progress, and what could not be added -->
+            <StackPanel Spacing="8" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <ProgressBar Classes="batch" Value="{Binding Percent}" Maximum="100" IsVisible="{Binding IsRunning}" />
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.Name="Status" />
+                <ScrollViewer MaxHeight="140" IsVisible="{Binding HasFailures}">
+                    <ItemsControl ItemsSource="{Binding Failures}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BatchFailure">
+                                <StackPanel Margin="0,3">
+                                    <SelectableTextBlock Text="{Binding Url}" FontSize="12" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Why}" FontSize="12" Foreground="{DynamicResource Fx.ErrText}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+
+            <!-- Footer -->
+            <Border BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <Button Classes="ghost tall" Padding="16,0" Content="Cancel" Command="{Binding CancelCommand}" />
+                    <Button Classes="ghost tall" Padding="16,0" Content="Download later" Command="{Binding StartLaterCommand}"
+                            ToolTip.Tip="Add them to the list without starting; the schedule or Resume starts them." />
+                    <Button Classes="primary tall" Padding="22,0" Content="Download all" Command="{Binding StartCommand}" IsDefault="True" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

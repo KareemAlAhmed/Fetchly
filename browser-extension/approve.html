@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fetchly: use your login?</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body class="ask">
+  <header>
+    <img src="icons/icon32.png" alt="" class="logo">
+    <span class="title">Fetchly</span>
+  </header>
+  <main class="askbody">
+    <h1>Use your login on <span id="site"></span>?</h1>
+    <p>Fetchly asks for this browser's login (its cookies) for a link you added in Fetchly:</p>
+    <p class="where" id="where"></p>
+    <p class="mute">Allow it only if you just added a link from this site in Fetchly. Fetchly uses the login to download that link, and keeps it only for that download.</p>
+    <div class="askbuttons">
+      <button id="once" type="button" class="primary" disabled>Allow once</button>
+      <button id="always" type="button" disabled>Always allow for <span id="site2"></span></button>
+      <button id="deny" type="button" disabled>Don't allow</button>
+    </div>
+  </main>
+  <script src="approve.js"></script>
+</body>
+</html>

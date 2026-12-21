@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/icon32.png" alt="" class="logo">
+    <span class="title">Fetchly</span>
+    <span id="count" class="count" hidden></span>
+  </header>
+
+  <div id="status" class="status" hidden><span id="statusText"></span> <button id="startApp" type="button" class="small" hidden>Start Fetchly</button></div>
+
+  <ul id="list" class="list"></ul>
+  <div id="empty" class="empty" hidden>
+    No videos or music found on this page yet.<br>
+    Play the video (or reload the page), or use <b>More formats</b> to let Fetchly look.
+  </div>
+
+  <div class="actions">
+    <button id="more" type="button">More formats</button>
+    <span class="sep"></span>
+    <button id="clear" type="button">Clear list</button>
+  </div>
+
+  <footer>
+    <button id="links" type="button" class="row">Grab all links for this page…</button>
+    <label class="row toggle">
+      <span>Send browser downloads to Fetchly</span>
+      <input id="monitor" type="checkbox">
+      <span class="switch" aria-hidden="true"></span>
+    </label>
+    <p id="kept" class="kept" hidden></p>
+    <details id="pair" class="pair">
+      <summary class="row"><span>Logins for links pasted in Fetchly</span><span id="pairState" class="pill"></span></summary>
+      <div class="pairbody">
+        <div id="pairForm">
+          <p>Lets Fetchly use this browser's login for links you paste or copy into it. You are asked before a site's login is shared. Get the code in Fetchly → Settings → Browser logins.</p>
+          <div class="pairform">
+            <input id="pairCode" type="text" spellcheck="false" autocomplete="off" placeholder="Paste the pairing code" aria-label="Pairing code">
+            <button id="pairBtn" type="button" class="small primary">Pair</button>
+          </div>
+        </div>
+        <div id="pairInfo" hidden>
+          <p id="sitesHint">Sites you always allow:</p>
+          <ul id="sites" class="sites"></ul>
+          <button id="unpair" type="button" class="small">Unpair</button>
+        </div>
+      </div>
+    </details>
+  </footer>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="popup.js"></script>
+</body>
+</html>

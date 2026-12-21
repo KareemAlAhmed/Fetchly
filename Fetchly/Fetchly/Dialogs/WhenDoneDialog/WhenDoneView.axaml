@@ -1,0 +1,42 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Fetchly.Dialogs.WhenDoneDialog"
+        xmlns:ctl="using:Fetchly.Controls"
+        mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="260"
+        x:Class="Fetchly.Dialogs.WhenDoneDialog.WhenDoneView"
+        x:DataType="vm:WhenDoneViewModel"
+        x:CompileBindings="True"
+        Title="{Binding Title}"
+        SizeToContent="WidthAndHeight" CanResize="False"
+        WindowStartupLocation="CenterScreen" Topmost="True"
+        WindowDecorations="None"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        Foreground="{DynamicResource Fx.Text}" FontSize="13">
+
+    <Design.DataContext>
+        <vm:WhenDoneViewModel />
+    </Design.DataContext>
+
+    <Border Width="460" Margin="48" Padding="24,20" PointerPressed="OnCardPressed"
+            CornerRadius="12" BorderThickness="1"
+            BorderBrush="{DynamicResource Fx.Line}" Background="{DynamicResource Fx.Panel}"
+            BoxShadow="0 20 60 0 #59000000">
+        <StackPanel>
+            <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,14">
+                <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource Fx.Accent}" Margin="0,0,12,0">
+                    <ctl:StrokeIcon Data="{Binding Icon}" Thickness="2.2" Foreground="White" Width="16" Height="16" />
+                </Border>
+                <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </Grid>
+
+            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" AutomationProperties.Name="Countdown" />
+
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,20,0,0">
+                <Button Classes="ghost tall" Padding="16,0" Content="{Binding NowLabel}" Command="{Binding NowCommand}" />
+                <Button Classes="primary tall" Padding="22,0" Content="Cancel" Command="{Binding CancelCommand}" IsDefault="True" IsCancel="True" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

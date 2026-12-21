@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fetchly – Download Manager</title>
+<style>
+:root{--bg:#f4f5f9;--panel:#fff;--panel2:#eef0f6;--line:#e2e5ee;--text:#1b1e2b;--mute:#7a8099;--acc:#6c5ce7;--acc2:#00b8d9;--ok:#16a34a;--warn:#f59e0b;--err:#ef4444;--r:14px;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1017;--panel:#161925;--panel2:#1d2130;--line:#262b3d;--text:#e8eaf3;--mute:#8189a6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1017;--panel:#161925;--panel2:#1d2130;--line:#262b3d;--text:#e8eaf3;--mute:#8189a6;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",Inter,system-ui,sans-serif;height:100vh;overflow:hidden}
+.app{display:grid;grid-template-columns:220px 1fr;grid-template-rows:1fr 32px;height:100vh;max-width:100%}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;padding:0 8px 16px}
+.logo i{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;color:#fff;font-style:normal}
+h6{margin:14px 8px 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;color:var(--mute);border:0;background:none;font:inherit;text-align:left;width:100%}
+.nav:hover{background:var(--panel2);color:var(--text)}
+.nav.on{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);font-weight:600}
+.nav b{margin-left:auto;font-size:11px;background:var(--panel2);color:var(--mute);padding:1px 7px;border-radius:99px;font-weight:600}
+main{display:flex;flex-direction:column;min-width:0;padding:18px 22px;gap:14px;overflow:hidden}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search{flex:1;min-width:160px;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 12px}
+.search input{flex:1;border:0;background:none;color:var(--text);font:inherit;padding:10px 0;outline:0}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:9px 14px;font:inherit;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.btn:hover{background:var(--panel2)}
+.sel{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background-color:var(--panel);color:var(--text);border-radius:12px;padding:9px 32px 9px 14px;font:inherit;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 17px) 55%,calc(100% - 12px) 55%;background-size:5px 5px;background-repeat:no-repeat;outline:0}
+.sel:hover,.sel:focus{border-color:var(--acc)}
+.btn.pri{background:linear-gradient(135deg,var(--acc),#8b7cf6);border:0;color:#fff;font-weight:600;box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 40%,transparent)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.stat small{color:var(--mute)}.stat div{font-size:22px;font-weight:700;margin-top:2px}
+.stat svg{width:100%;height:28px;margin-top:6px}
+.list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+.row{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);transition:.15s}
+.row:hover{border-color:var(--acc);transform:translateY(-1px)}
+.compact .row{padding:6px 12px}.compact .meta{display:none}
+.ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:20px}
+.compact .ic{width:30px;height:30px;font-size:15px}
+.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{color:var(--mute);font-size:12px;margin-top:2px;display:flex;gap:12px;flex-wrap:wrap}
+.bar{height:7px;border-radius:9px;background:var(--panel2);margin-top:8px;overflow:hidden;display:flex;gap:2px}
+.bar span{flex:1;background:var(--panel2);position:relative;overflow:hidden}
+.bar span i{position:absolute;inset:0;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.done .bar span i{background:var(--ok)}.paused .bar span i{background:var(--warn)}.failed .bar span i{background:var(--err)}
+.act{display:flex;gap:6px;align-items:center}
+.pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--panel2);color:var(--mute)}
+.pill.dl{background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.pill.pa{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.pill.er{background:color-mix(in srgb,var(--err) 15%,transparent);color:var(--err)}
+.ib{width:32px;height:32px;border-radius:9px;border:0;background:var(--panel2);color:var(--text);cursor:pointer;font-size:14px}
+.ib:hover{background:var(--acc);color:#fff}
+.row .act .ib{opacity:0}.row:hover .act .ib{opacity:1}
+footer{grid-column:1/-1;background:var(--panel);border-top:1px solid var(--line);display:flex;gap:22px;align-items:center;padding:0 18px;color:var(--mute);font-size:12px;overflow:hidden;white-space:nowrap}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px}
+dialog{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:20px;padding:24px;width:min(460px,92vw);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,12,20,.55);backdrop-filter:blur(4px)}
+dialog h3{margin:0 0 14px}
+dialog input,dialog select{width:100%;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;margin-bottom:10px}
+.found{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:var(--panel2);margin-bottom:12px}
+.dlg-act{display:flex;gap:8px;justify-content:flex-end}
+@media(max-width:760px){.app{grid-template-columns:64px 1fr}.nav span,.logo span,h6,.nav b{display:none}.nav{justify-content:center}.row{grid-template-columns:36px 1fr}.act{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+ <div class="logo"><i>⬇</i><span>Fetchly</span></div>
+ <h6>Library</h6>
+ <div id="cats"></div>
+ <h6>Status</h6>
+ <div id="stats"></div>
+</aside>
+<main>
+ <div class="top">
+  <div class="search">🔍<input id="q" placeholder="Search downloads…"></div>
+  <select class="sel" id="sort" title="Sort by"><option value="l">Sort: Last try date</option><option value="n">Sort: Name</option><option value="s">Sort: Size</option><option value="p">Sort: Progress</option><option value="st">Sort: Status</option></select><button class="btn" id="dir" title="Toggle order">↓</button>
+  <button class="btn" id="dens">☰ Compact</button>
+  <button class="btn" id="theme">🌓 Theme</button>
+  <button class="btn pri" id="add">＋ Add URL</button>
+ </div>
+ <div class="stats">
+  <div class="card stat"><small>Download speed</small><div id="spd">0 MB/s</div>
+   <svg viewBox="0 0 100 28" preserveAspectRatio="none"><polyline id="spark" fill="none" stroke="var(--acc)" stroke-width="2" points=""/></svg></div>
+  <div class="card stat"><small>Active</small><div id="act">0</div></div>
+  <div class="card stat"><small>Completed today</small><div id="cmp">0</div></div>
+  <div class="card stat"><small>Disk free</small><div>182 GB</div></div>
+ </div>
+ <div class="list" id="list"></div>
+</main>
+<footer><span><span class="dot"></span>Browser extension connected</span><span id="fs">0 MB/s</span><span>16 connections / file</span></footer>
+</div>
+
+<dialog id="dlg">
+ <h3>Add download</h3>
+ <input id="url" value="https://example.com/video/keynote-2026.mp4">
+ <div class="found"><div class="ic" style="background:#6c5ce722">🎬</div><div><b>keynote-2026.mp4</b><div style="color:var(--mute);font-size:12px">Video · 412 MB · resumable</div></div></div>
+ <select id="qual"><option>Best quality (1080p)</option><option>720p</option><option>Audio only (MP3)</option></select>
+ <div class="dlg-act"><button class="btn" id="cx">Cancel</button><button class="btn">Download later</button><button class="btn pri" id="go">Download</button></div>
+</dialog>
+
+<script>
+var C={video:["🎬","#6c5ce7"],audio:["🎵","#ec4899"],image:["🖼","#00b8d9"],doc:["📄","#f59e0b"],zip:["📦","#16a34a"],app:["⚙","#64748b"]};
+var CN={all:"All downloads",video:"Video",audio:"Audio",image:"Images",doc:"Documents",zip:"Compressed",app:"Programs"};
+var SN={all:"All",dl:"Downloading",pa:"Paused",ok:"Completed",er:"Failed"};
+var items=[
+ {n:"Keynote 2026 – Opening.mp4",t:"video",s:412,p:64,st:"dl",v:6.2},
+ {n:"lofi-beats-mix.mp3",t:"audio",s:96,p:31,st:"dl",v:2.4},
+ {n:"ubuntu-24.04-desktop.iso",t:"zip",s:5800,p:12,st:"dl",v:11.8},
+ {n:"design-assets-pack.zip",t:"zip",s:740,p:48,st:"pa",v:0},
+ {n:"annual-report-2025.pdf",t:"doc",s:18,p:100,st:"ok",v:0},
+ {n:"wallpaper-4k-aurora.png",t:"image",s:9,p:100,st:"ok",v:0},
+ {n:"setup-installer-x64.exe",t:"app",s:154,p:100,st:"ok",v:0},
+ {n:"conference-talk-720p.mp4",t:"video",s:268,p:22,st:"er",v:0}
+];
+var cat="all",stt="all",compact=false,hist=[],sortBy="l",dir=-1;
+items.forEach(function(i,k){i.l=Date.now()-[120,900,40,3600,86400,172800,259200,7200][k]*1000});
+var $=function(i){return document.getElementById(i)};
+function size(mb){return mb>=1000?(mb/1000).toFixed(1)+" GB":Math.round(mb)+" MB"}
+function fmt(t){return new Date(t).toLocaleString(undefined,{month:"short",day:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit"})}
+function ago(t){var s=Math.max(0,Math.round((Date.now()-t)/1000));if(s<10)return "just now";if(s<60)return s+"s ago";if(s<3600)return Math.floor(s/60)+" min ago";if(s<86400)return Math.floor(s/3600)+" h ago";return Math.floor(s/86400)+" d ago"}
+function nav(map,cur,fn,host,cnt){
+ $(host).innerHTML=Object.keys(map).map(function(k){
+  var c=cnt(k);return '<button class="nav'+(k===cur?' on':'')+'" data-k="'+k+'"><span>'+map[k]+'</span><b>'+c+'</b></button>'}).join("");
+ $(host).querySelectorAll("button").forEach(function(b){b.onclick=function(){fn(b.dataset.k);render()}});
+}
+function render(){
+ var q=$("q").value.toLowerCase();
+ nav(CN,cat,function(k){cat=k},"cats",function(k){return items.filter(function(i){return k==="all"||i.t===k}).length});
+ nav(SN,stt,function(k){stt=k},"stats",function(k){return items.filter(function(i){return k==="all"||i.st===k}).length});
+ var vis=items.filter(function(i){return (cat==="all"||i.t===cat)&&(stt==="all"||i.st===stt)&&i.n.toLowerCase().indexOf(q)>-1});
+ vis.sort(function(a,b){if(sortBy==="n")return dir*a.n.localeCompare(b.n);var o={dl:0,pa:1,er:2,ok:3},x,y;if(sortBy==="st"){x=o[a.st];y=o[b.st]}else if(sortBy==="s"){x=a.s;y=b.s}else if(sortBy==="p"){x=a.p;y=b.p}else{x=a.l;y=b.l}return dir*(x-y)});
+ $("list").innerHTML=vis.map(function(i){
+  var idx=items.indexOf(i),cl={dl:"",pa:"paused",ok:"done",er:"failed"}[i.st];
+  var lab={dl:["dl","Downloading"],pa:["pa","Paused"],ok:["ok","Completed"],er:["er","Failed"]}[i.st];
+  var segs="";for(var k=0;k<16;k++){var w=Math.max(0,Math.min(100,(i.p-k*6.25)*16));segs+='<span><i style="width:'+w+'%"></i></span>'}
+  var eta=i.v>0?Math.round((i.s*(100-i.p)/100)/i.v)+"s left":"—";
+  return '<div class="row '+cl+'"><div class="ic" style="background:'+C[i.t][1]+'22">'+C[i.t][0]+'</div>'+
+  '<div style="min-width:0"><div class="name">'+i.n+'</div><div class="bar">'+segs+'</div>'+
+  '<div class="meta"><span>'+size(i.s*i.p/100)+' of '+size(i.s)+'</span><span>'+i.v.toFixed(1)+' MB/s</span><span>'+eta+'</span><span title="'+new Date(i.l).toLocaleString()+'">🕒 Last try: '+fmt(i.l)+'</span></div></div>'+
+  '<div class="act"><span class="pill '+lab[0]+'">'+lab[1]+(i.st==="dl"||i.st==="pa"?" · "+Math.floor(i.p)+"%":"")+'</span>'+
+  (i.st==="dl"?'<button class="ib" data-a="p" data-i="'+idx+'" title="Pause">⏸</button>':i.st!=="ok"?'<button class="ib" data-a="r" data-i="'+idx+'" title="Resume">▶</button>':'<button class="ib" title="Open folder">📂</button>')+
+  '<button class="ib" data-a="d" data-i="'+idx+'" title="Remove">🗑</button></div></div>'}).join("")||'<div class="card" style="text-align:center;color:var(--mute)">No downloads here yet</div>';
+ $("list").querySelectorAll("[data-a]").forEach(function(b){b.onclick=function(){
+  var it=items[b.dataset.i],a=b.dataset.a;
+  if(a==="p"){it.st="pa";it.v=0}else if(a==="r"){it.st="dl";it.v=4+Math.random()*6;it.l=Date.now()}else items.splice(b.dataset.i,1);render()}});
+ $("list").className="list"+(compact?" compact":"");
+}
+function tick(){
+ var tot=0;items.forEach(function(i){if(i.st==="dl"){i.p+=i.v/i.s*100*0.5;i.v=Math.max(1,i.v+(Math.random()-.5)*1.2);
+  if(i.p>=100){i.p=100;i.st="ok";i.v=0}tot+=i.v}});
+ hist.push(tot);if(hist.length>30)hist.shift();
+ var mx=Math.max.apply(null,hist.concat([1]));
+ $("spark").setAttribute("points",hist.map(function(v,k){return (k*100/29).toFixed(1)+","+(26-v/mx*24).toFixed(1)}).join(" "));
+ $("spd").textContent=$("fs").textContent=tot.toFixed(1)+" MB/s";
+ $("act").textContent=items.filter(function(i){return i.st==="dl"}).length;
+ $("cmp").textContent=items.filter(function(i){return i.st==="ok"}).length;
+ render();
+}
+$("q").oninput=render;
+$("sort").onchange=function(){sortBy=this.value;render()};
+$("dir").onclick=function(){dir=-dir;this.textContent=dir<0?"↓":"↑";render()};
+$("dens").onclick=function(){compact=!compact;$("dens").textContent=compact?"▦ Comfortable":"☰ Compact";render()};
+$("theme").onclick=function(){var r=document.documentElement,d=r.dataset.theme==="dark"||(!r.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);r.dataset.theme=d?"light":"dark"};
+$("add").onclick=function(){$("dlg").showModal()};
+$("cx").onclick=function(){$("dlg").close()};
+$("go").onclick=function(){items.unshift({n:"keynote-2026.mp4",t:"video",s:412,p:0,st:"dl",v:5,l:Date.now()});$("dlg").close();cat="all";stt="all";render()};
+render();setInterval(tick,1000);tick();
+</script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Fetchly.Dialogs.ChecksumDialog"
+        xmlns:ctl="using:Fetchly.Controls"
+        mc:Ignorable="d" d:DesignWidth="660" d:DesignHeight="480"
+        x:Class="Fetchly.Dialogs.ChecksumDialog.ChecksumView"
+        x:DataType="vm:ChecksumViewModel"
+        x:CompileBindings="True"
+        Title="Checksum"
+        SizeToContent="WidthAndHeight" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        WindowDecorations="None"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        Foreground="{DynamicResource Fx.Text}" FontSize="13">
+
+    <Design.DataContext>
+        <vm:ChecksumViewModel />
+    </Design.DataContext>
+
+    <Window.Styles>
+        <Style Selector="ProgressBar.read">
+            <Setter Property="Height" Value="4" />
+            <Setter Property="MinHeight" Value="4" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Accent}" />
+            <Setter Property="Background" Value="{DynamicResource Fx.Raised}" />
+        </Style>
+        <!-- The checksum that was compared: green when it matched, red when not. -->
+        <Style Selector="Border.sum">
+            <Setter Property="Background" Value="{DynamicResource Fx.Raised}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,8" />
+        </Style>
+        <Style Selector="Border.sum.match">
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Ok}" />
+        </Style>
+        <Style Selector="Border.sum.mismatch">
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Err}" />
+        </Style>
+    </Window.Styles>
+
+    <Border Width="660" Margin="48" Padding="24" PointerPressed="OnCardPressed"
+            CornerRadius="12" BorderThickness="1"
+            BorderBrush="{DynamicResource Fx.Line}" Background="{DynamicResource Fx.Panel}"
+            BoxShadow="0 20 60 0 #59000000">
+        <StackPanel Spacing="14">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Checksum" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding FileName}" Classes="mute" FontSize="12" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding FileName}" AutomationProperties.Name="File" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="ghost" Width="36" Height="36" Padding="0" VerticalAlignment="Top"
+                        BorderThickness="0" Background="Transparent" Command="{Binding CloseCommand}"
+                        ToolTip.Tip="Close (Esc)" AutomationProperties.Name="Close">
+                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Stop}" Width="18" Height="18" />
+                </Button>
+            </Grid>
+
+            <!-- Compare with the page's -->
+            <StackPanel Spacing="6">
+                <TextBlock Text="Checksum from the download page" FontWeight="SemiBold" />
+                <Border Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="10,0" Height="34">
+                    <TextBox Classes="bare" Text="{Binding Expected}" VerticalAlignment="Center" FontFamily="Consolas,Menlo,monospace"
+                             PlaceholderText="Paste it here: MD5, SHA-1, SHA-256 or SHA-512"
+                             AutomationProperties.Name="Checksum to compare" />
+                </Border>
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsMatch}">
+                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Check}" Foreground="{DynamicResource Fx.Ok}" Width="18" Height="18" VerticalAlignment="Top" />
+                    <TextBlock Text="{Binding Verdict}" TextWrapping="Wrap" MaxWidth="580" Foreground="{DynamicResource Fx.Ok}" />
+                </StackPanel>
+                <TextBlock Text="{Binding Verdict}" TextWrapping="Wrap" IsVisible="{Binding IsMismatch}" Foreground="{DynamicResource Fx.ErrText}" />
+                <TextBlock Text="{Binding Verdict}" TextWrapping="Wrap" Classes="mute" FontSize="12">
+                    <TextBlock.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="!IsMatch" />
+                            <Binding Path="!IsMismatch" />
+                            <Binding Path="Verdict" Converter="{x:Static ObjectConverters.IsNotNull}" />
+                        </MultiBinding>
+                    </TextBlock.IsVisible>
+                </TextBlock>
+            </StackPanel>
+
+            <!-- Reading -->
+            <StackPanel Spacing="8" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <ProgressBar Classes="read" Value="{Binding Percent}" Maximum="100" IsVisible="{Binding IsBusy}" />
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" IsVisible="{Binding !IsError}" Classes="mute" />
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" IsVisible="{Binding IsError}" Foreground="{DynamicResource Fx.ErrText}" />
+            </StackPanel>
+
+            <!-- The file's checksums -->
+            <ItemsControl ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ChecksumRow">
+                        <Border Classes="sum" Classes.match="{Binding IsMatch}" Classes.mismatch="{Binding IsMismatch}">
+                            <Grid ColumnDefinitions="70,*,Auto">
+                                <TextBlock Text="{Binding Algorithm}" Classes="mute" FontSize="12" VerticalAlignment="Center" />
+                                <SelectableTextBlock Grid.Column="1" Text="{Binding Hex}" FontFamily="Consolas,Menlo,monospace" FontSize="12"
+                                                     TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                     AutomationProperties.Name="{Binding Algorithm}" />
+                                <Button Grid.Column="2" Classes="ghost" Width="30" Height="30" Padding="0" BorderThickness="0"
+                                        Background="Transparent" VerticalAlignment="Center" Command="{Binding CopyCommand}"
+                                        IsEnabled="{Binding Hex, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                        ToolTip.Tip="Copy" AutomationProperties.Name="{Binding Algorithm, StringFormat='Copy {0}'}">
+                                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Copy}" Width="15" Height="15" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Download pages often list a checksum next to the file. If they match, the file arrived whole and unchanged."
+                               Classes="mute" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0" />
+                    <Button Grid.Column="1" Classes="primary tall" Padding="22,0" Content="Close" Command="{Binding CloseCommand}" />
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

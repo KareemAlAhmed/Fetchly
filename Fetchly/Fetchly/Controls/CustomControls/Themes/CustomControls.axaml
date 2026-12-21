@@ -1,0 +1,132 @@
+<!--
+  Control themes for the code-only controls (PrimaryButton, RadioButton, TextBlock).
+  Include once in App.axaml:
+
+  <Application.Styles>
+      <FluentTheme />
+      <StyleInclude Source="avares://Browsely/Controls/CustomControls/Themes/CustomControls.axaml"/>
+  </Application.Styles>
+
+  (adjust the path to wherever you put this file)
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Fetchly.Controls.CustomControls"
+        x:CompileBindings="False">
+
+    <Styles.Resources>
+
+        <!-- ═════════════ PrimaryButton ═════════════ -->
+        <ControlTheme x:Key="{x:Type local:PrimaryButton}" TargetType="local:PrimaryButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="{DynamicResource Accent_Brush_1}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="PART_Border"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter x:Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+
+            <Style Selector="^:pointerover /template/ Border#PART_Border">
+                <Setter Property="Background" Value="{Binding HoverBackground, RelativeSource={RelativeSource TemplatedParent}}"/>
+            </Style>
+            <Style Selector="^:pressed /template/ Border#PART_Border">
+                <Setter Property="Background" Value="{Binding PressedBackground, RelativeSource={RelativeSource TemplatedParent}}"/>
+            </Style>
+            <Style Selector="^:disabled /template/ ContentPresenter#PART_ContentPresenter">
+                <Setter Property="Foreground" Value="{Binding DisabledForeground, RelativeSource={RelativeSource TemplatedParent}}"/>
+            </Style>
+        </ControlTheme>
+
+        <!-- ═════════════ RadioButton ═════════════ -->
+        <ControlTheme x:Key="{x:Type local:RadioButton}" TargetType="local:RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Grid Width="{TemplateBinding OuterSize}"
+                                  Height="{TemplateBinding OuterSize}"
+                                  VerticalAlignment="Center">
+                                <Ellipse x:Name="OuterRing"
+                                         Stroke="{TemplateBinding OuterStroke}"
+                                         StrokeThickness="1.5"/>
+                                <Ellipse x:Name="InnerDot"
+                                         Width="{TemplateBinding DotSize}"
+                                         Height="{TemplateBinding DotSize}"
+                                         Fill="{TemplateBinding DotFill}"/>
+                            </Grid>
+                            <ContentPresenter x:Name="PART_ContentPresenter"
+                                              Margin="8,0,0,0"
+                                              VerticalAlignment="Center"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              RecognizesAccessKey="True"/>
+                        </StackPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+
+            <!-- defaults set via styles (not locally) so the checked state can override them -->
+            <Style Selector="^ /template/ Ellipse#InnerDot">
+                <Setter Property="IsVisible" Value="False"/>
+            </Style>
+            <Style Selector="^:checked /template/ Ellipse#InnerDot">
+                <Setter Property="IsVisible" Value="True"/>
+            </Style>
+            <Style Selector="^:checked /template/ Ellipse#OuterRing">
+                <Setter Property="Stroke" Value="{Binding DotFill, RelativeSource={RelativeSource TemplatedParent}}"/>
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.5"/>
+            </Style>
+        </ControlTheme>
+
+        <!-- ═════════════ TextBlock ═════════════ -->
+        <ControlTheme x:Key="{x:Type local:TextBlock}" TargetType="local:TextBlock">
+            <Setter Property="Background" Value="#242426"/>
+            <Setter Property="BorderBrush" Value="#3A3A3D"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1.5"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{DynamicResource TextBrush}"
+                                          MinWidth="50"
+                                          VerticalAlignment="Center"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
+    </Styles.Resources>
+</Styles>

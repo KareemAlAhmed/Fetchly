@@ -1,0 +1,7 @@
+{
+  "name": "com.fetchly.host",
+  "description": "Starts Fetchly when its browser extension has a download for it",
+  "path": "fetchly-host.exe",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://lmhffmjgjabmlbeefkjaahaibeglklgh/"]
+}

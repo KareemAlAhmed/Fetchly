@@ -1,0 +1,9 @@
+﻿<UserControl x:Class="Fetchly.Controls.SVGIcon"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+    <Rectangle x:Name="IconRect"
+               Width="{Binding #Root.Size}"
+               Height="{Binding #Root.Size}"
+               Fill="{Binding #Root.Color}"/>
+</UserControl>

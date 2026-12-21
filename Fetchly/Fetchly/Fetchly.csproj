@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Fetchly</RootNamespace>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\fetchly.ico</ApplicationIcon>
+    <!-- The version shown in Settings, the file's properties and the installer (installer\Fetchly.iss reads it from the exe). -->
+    <Version>1.0.34</Version>
+    <Product>Fetchly</Product>
+    <Company>Fetchly</Company>
+    <Copyright>Copyright © 2026</Copyright>
+    <Description>Fetchly download manager</Description>
+  </PropertyGroup>
+
+  <!-- Release builds for the installer: dotnet publish -c Release -r win-x64 (see installer\build.ps1).
+       Self-contained, so the user needs no .NET installed. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>false</PublishSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+    <Folder Include="Style\" />
+  </ItemGroup>
+	<ItemGroup>
+		<None Update="core\**\*" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+	<!-- The download engine (mediadetectd), yt-dlp, ffmpeg and their licenses, copied to bin\...\core\ where ApiService starts them. -->
+	<ItemGroup>
+		<None Include="..\..\mediadetect\mediadetectd.exe" Link="core\mediadetectd.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\mediadetect\mediadetectd.exe')" />
+		<!-- The browser extension's native messaging host (starts Fetchly for a browser download) and its manifest; the installer registers it. -->
+		<None Include="..\..\mediadetect\fetchly-host.exe" Link="core\fetchly-host.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\mediadetect\fetchly-host.exe')" />
+		<None Include="..\..\mediadetect\fetchly-host.json" Link="core\fetchly-host.json" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\..\mediadetect\yt-dlp.exe" Link="core\yt-dlp.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\mediadetect\yt-dlp.exe')" />
+		<None Include="..\..\mediadetect\ffmpeg.exe" Link="core\ffmpeg.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\mediadetect\ffmpeg.exe')" />
+		<!-- deno: the JavaScript runtime yt-dlp needs for YouTube; the engine finds it next to itself. -->
+		<None Include="..\..\mediadetect\deno.exe" Link="core\deno.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\mediadetect\deno.exe')" />
+		<None Include="..\..\mediadetect\licenses\*.txt" LinkBase="core\licenses" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.2" />
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
+      <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
+      <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.13" />
+    <PackageReference Include="Svg.Controls.Skia.Avalonia" Version="12.0.0.17" />
+  </ItemGroup>
+	<ItemGroup>
+		<AvaloniaResource Include="Assets\**" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,182 @@
+<UserControl x:Class="Fetchly.Controls.CustomControls.DatePicker"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:lv="using:Fetchly.Controls"
+             mc:Ignorable="d"
+             d:DesignHeight="450" d:DesignWidth="800"
+             x:CompileBindings="False"
+             x:Name="Root">
+
+    <UserControl.Resources>
+
+        <!-- Colors -->
+        <SolidColorBrush x:Key="PanelBg" Color="#FF1E1E1E"/>
+        <SolidColorBrush x:Key="InputBg" Color="#FF262626"/>
+        <SolidColorBrush x:Key="BorderBrush1" Color="#FF3A3A3A"/>
+        <SolidColorBrush x:Key="TextPrimary" Color="#FFF2F2F2"/>
+        <SolidColorBrush x:Key="TextDim" Color="#FF6B6B6B"/>
+        <SolidColorBrush x:Key="TextWeekday" Color="#FF9A9A9A"/>
+        <SolidColorBrush x:Key="HoverBg" Color="#FF34343C"/>
+        <SolidColorBrush x:Key="AccentBg" Color="#FF3D6FFF"/>
+        <SolidColorBrush x:Key="TodayBorder" Color="#FF5A5A5A"/>
+
+        <!-- Round icon button (prev / next / calendar icon) -->
+        <ControlTheme x:Key="IconButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="bd" CornerRadius="15" Background="{TemplateBinding Background}">
+                        <ContentPresenter x:Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover /template/ Border#bd">
+                <Setter Property="Background" Value="{StaticResource HoverBg}"/>
+            </Style>
+        </ControlTheme>
+
+        <!-- Day cell button (circular hover / select). The DataContext is the DayCell. -->
+        <ControlTheme x:Key="DayButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="36"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Margin" Value="2"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="bd" CornerRadius="18"
+                            Background="{Binding CellBackground}"
+                            BorderBrush="{Binding CellBorder}"
+                            BorderThickness="{Binding CellBorderThickness}">
+                        <TextBlock Text="{Binding Day}"
+                                   Foreground="{Binding CellForeground}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover">
+                <Setter Property="Opacity" Value="0.85"/>
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Cursor" Value="Arrow"/>
+            </Style>
+        </ControlTheme>
+
+    </UserControl.Resources>
+
+    <Grid>
+        <!-- Input box (closed state) with calendar icon on the right -->
+        <Border x:Name="InputBorder"
+                Background="{StaticResource PanelBg}"
+                BorderBrush="{StaticResource BorderBrush1}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Height="44"
+                Cursor="Hand"
+                PointerPressed="InputBorder_PointerPressed">
+            <Grid Margin="14,0,10,0">
+                <TextBlock x:Name="DisplayText"
+                           Text="Select date"
+                           Foreground="{StaticResource TextPrimary}"
+                           VerticalAlignment="Center"
+                           FontSize="14"/>
+                <Button Theme="{StaticResource IconButtonStyle}"
+                        HorizontalAlignment="Right"
+                        Click="CalendarIcon_Click">
+                    <lv:SVGIcon Source="avares://Browsely/Assets/Icons/ic_fluent_date_16_filled.svg"
+                                Color="{DynamicResource Svg_Brush_3}"
+                                Size="16"/>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Popup calendar. IsLightDismissEnabled replaces StaysOpen="False". -->
+        <Popup x:Name="CalendarPopup"
+               PlacementTarget="{Binding #InputBorder}"
+               Placement="Bottom"
+               VerticalOffset="8"
+               IsLightDismissEnabled="True">
+
+            <!-- BoxShadow replaces the two-layer DropShadowEffect hack and the Win32
+                 CS_DROPSHADOW removal: Avalonia shadows follow CornerRadius natively. -->
+            <Border Width="{Binding #InputBorder.Bounds.Width}"
+                    MinWidth="330"
+                    Background="{StaticResource PanelBg}"
+                    BorderBrush="{StaticResource BorderBrush1}"
+                    BorderThickness="1"
+                    CornerRadius="14"
+                    Padding="18,16,18,18"
+                    BoxShadow="0 4 24 0 #80000000">
+
+                <StackPanel>
+                    <!-- Header: prev / month-year / next -->
+                    <Grid Margin="0,0,0,14" ColumnDefinitions="Auto,*,Auto">
+
+                        <Button Grid.Column="0" Theme="{StaticResource IconButtonStyle}"
+                                Click="PrevMonth_Click" FontSize="15">
+                            <TextBlock Text="&#x2039;" FontWeight="Bold"/>
+                        </Button>
+
+                        <TextBlock x:Name="MonthYearText"
+                                   Grid.Column="1"
+                                   Text="2024.05"
+                                   Foreground="{StaticResource TextPrimary}"
+                                   FontSize="16" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+
+                        <Button Grid.Column="2" Theme="{StaticResource IconButtonStyle}"
+                                Click="NextMonth_Click" FontSize="15">
+                            <TextBlock Text="&#x203A;" FontWeight="Bold"/>
+                        </Button>
+                    </Grid>
+
+                    <!-- Weekday header -->
+                    <UniformGrid Columns="7" Margin="0,0,0,4">
+                        <TextBlock Text="Su" HorizontalAlignment="Center" Margin="2,4" Foreground="{StaticResource TextWeekday}" FontSize="12"/>
+                        <TextBlock Text="Mo" HorizontalAlignment="Center" Margin="2,4" Foreground="{StaticResource TextWeekday}" FontSize="12"/>
+                        <TextBlock Text="Tu" HorizontalAlignment="Center" Margin="2,4" Foreground="{StaticResource TextWeekday}" FontSize="12"/>
+                        <TextBlock Text="We" HorizontalAlignment="Center" Margin="2,4" Foreground="{StaticResource TextWeekday}" FontSize="12"/>
+                        <TextBlock Text="Th" HorizontalAlignment="Center" Margin="2,4" Foreground="{StaticResource TextWeekday}" FontSize="12"/>
+                        <TextBlock Text="Fr" HorizontalAlignment="Center" Margin="2,4" Foreground="{StaticResource TextWeekday}" FontSize="12"/>
+                        <TextBlock Text="Sa" HorizontalAlignment="Center" Margin="2,4" Foreground="{StaticResource TextWeekday}" FontSize="12"/>
+                    </UniformGrid>
+
+                    <!-- Day grid -->
+                    <ItemsControl x:Name="DaysItemsControl">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="7"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Theme="{StaticResource DayButtonStyle}"
+                                        Click="DayButton_Click"
+                                        IsEnabled="{Binding IsCurrentMonth}"
+                                        Tag="{Binding}"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

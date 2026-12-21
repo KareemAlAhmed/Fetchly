@@ -1,0 +1,130 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Fetchly.Dialogs.ProgressDialog"
+        xmlns:ctl="using:Fetchly.Controls"
+        mc:Ignorable="d" d:DesignWidth="620" d:DesignHeight="340"
+        x:Class="Fetchly.Dialogs.ProgressDialog.ProgressView"
+        x:DataType="vm:ProgressViewModel"
+        x:CompileBindings="True"
+        Title="{Binding Title}"
+        SizeToContent="WidthAndHeight" CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        WindowDecorations="None"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        Foreground="{DynamicResource Fx.Text}" FontSize="13">
+
+    <Design.DataContext>
+        <vm:ProgressViewModel />
+    </Design.DataContext>
+
+    <Window.Styles>
+        <Style Selector="ProgressBar.big">
+            <Setter Property="Height" Value="10" />
+            <Setter Property="MinHeight" Value="10" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Minimum" Value="0" />
+            <Setter Property="Maximum" Value="100" />
+            <Setter Property="Background" Value="{DynamicResource Fx.Track}" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.TextMute}" />
+        </Style>
+        <Style Selector="ProgressBar.big.running">
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Accent}" />
+        </Style>
+        <Style Selector="ProgressBar.big.completed">
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Ok}" />
+        </Style>
+        <Style Selector="ProgressBar.big.failed">
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Err}" />
+        </Style>
+        <Style Selector="TextBlock.figure">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </Window.Styles>
+
+    <Border Width="540" Margin="48" Padding="24,20" PointerPressed="OnCardPressed"
+            CornerRadius="12" BorderThickness="1"
+            BorderBrush="{DynamicResource Fx.Line}" Background="{DynamicResource Fx.Panel}"
+            BoxShadow="0 20 60 0 #59000000">
+        <StackPanel>
+            <!-- Header: icon, name, minimise and hide -->
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,0,0,18">
+                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource Fx.Raised}" Margin="0,0,12,0">
+                    <ctl:StrokeIcon Data="{Binding Row.Icon}" Foreground="{Binding Row.Tint}" Width="20" Height="20" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="{Binding Row.Name}" FontSize="15" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Row.Name}" />
+                    <TextBlock Text="{Binding Row.OutDir}" Classes="mute" FontSize="12"
+                               TextTrimming="PathSegmentEllipsis" ToolTip.Tip="{Binding Row.OutDir}" />
+                </StackPanel>
+                <Button Grid.Column="2" Classes="ghost" Width="34" Height="34" Padding="0" Margin="8,0,0,0"
+                        BorderThickness="0" Background="Transparent" Click="OnMinimize"
+                        ToolTip.Tip="Minimise" AutomationProperties.Name="Minimise">
+                    <TextBlock Text="—" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Button>
+                <Button Grid.Column="3" Classes="ghost" Width="34" Height="34" Padding="0"
+                        BorderThickness="0" Background="Transparent" Command="{Binding HideCommand}"
+                        ToolTip.Tip="Hide (the download goes on)" AutomationProperties.Name="Hide">
+                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Stop}" Width="16" Height="16" />
+                </Button>
+            </Grid>
+
+            <!-- Percent and bar -->
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                <TextBlock Text="{Binding Row.PercentText}" FontSize="28" FontWeight="SemiBold"
+                           AutomationProperties.Name="Percent done" />
+                <TextBlock Grid.Column="1" Text="{Binding Row.StateLabel}" Classes="mute" VerticalAlignment="Bottom" Margin="0,0,0,6" />
+            </Grid>
+            <ProgressBar Classes="big" Value="{Binding Row.Percent}"
+                         IsIndeterminate="{Binding Row.IsIndeterminate}"
+                         Classes.running="{Binding Row.IsRunning}"
+                         Classes.completed="{Binding Row.IsCompleted}"
+                         Classes.failed="{Binding Row.IsFailed}" />
+
+            <!-- Figures -->
+            <Grid ColumnDefinitions="*,*,*" Margin="0,18,0,0">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Downloaded" Classes="mute" FontSize="12" />
+                    <TextBlock Text="{Binding Row.BytesText}" Classes="figure" TextTrimming="CharacterEllipsis"
+                               AutomationProperties.Name="Downloaded" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="Speed" Classes="mute" FontSize="12" />
+                    <TextBlock Text="{Binding Row.SpeedText}" Classes="figure" AutomationProperties.Name="Speed" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="2">
+                    <TextBlock Text="Time left" Classes="mute" FontSize="12" />
+                    <TextBlock Text="{Binding Row.EtaText}" Classes="figure" AutomationProperties.Name="Time left" />
+                </StackPanel>
+            </Grid>
+
+            <!-- What is happening now -->
+            <Border Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="12,9" Margin="0,16,0,0">
+                <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" FontSize="12"
+                           Foreground="{DynamicResource Fx.TextSub}" AutomationProperties.Name="Status" />
+            </Border>
+            <TextBlock Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       Foreground="{DynamicResource Fx.ErrText}" TextWrapping="Wrap" FontSize="12" Margin="0,8,0,0" />
+
+            <!-- Buttons -->
+            <Border BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,1,0,0" Margin="0,18,0,0" Padding="0,16,0,0">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Button Classes="ghost tall" Padding="14,0" Content="Show in folder" Command="{Binding ShowInFolderCommand}" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                        <Button Classes="ghost tall" Padding="16,0" Content="Hide" Command="{Binding HideCommand}"
+                                ToolTip.Tip="Close this window; the download goes on" />
+                        <Button Classes="ghost tall" Padding="16,0" Content="Cancel" Command="{Binding CancelCommand}"
+                                IsVisible="{Binding Row.CanCancel}" />
+                        <Button Classes="primary tall" Padding="20,0" Content="Pause" Command="{Binding PauseCommand}"
+                                IsVisible="{Binding Row.CanPause}" />
+                        <Button Classes="primary tall" Padding="20,0" Content="Resume" Command="{Binding ResumeCommand}"
+                                IsVisible="{Binding Row.CanResume}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

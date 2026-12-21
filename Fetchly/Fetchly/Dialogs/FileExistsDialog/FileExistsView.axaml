@@ -1,0 +1,41 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Fetchly.Dialogs.FileExistsDialog"
+        mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="260"
+        x:Class="Fetchly.Dialogs.FileExistsDialog.FileExistsView"
+        x:DataType="vm:FileExistsViewModel"
+        x:CompileBindings="True"
+        Title="File already exists"
+        SizeToContent="WidthAndHeight" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        WindowDecorations="None"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        Foreground="{DynamicResource Fx.Text}" FontSize="13">
+
+    <Design.DataContext>
+        <vm:FileExistsViewModel />
+    </Design.DataContext>
+
+    <Border Width="480" Margin="48" Padding="24,20" PointerPressed="OnCardPressed"
+            CornerRadius="12" BorderThickness="1"
+            BorderBrush="{DynamicResource Fx.Line}" Background="{DynamicResource Fx.Panel}"
+            BoxShadow="0 20 60 0 #59000000">
+        <StackPanel Spacing="6">
+            <TextBlock Text="That file is already there" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6" />
+            <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="{Binding FileName}" AutomationProperties.Name="File" />
+            <TextBlock Text="{Binding Folder}" Classes="mute" FontSize="12" TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="{Binding Folder}" AutomationProperties.Name="Folder" />
+            <TextBlock Classes="mute" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                       Text="Add a number keeps both files. Overwrite replaces the old file once the new one has finished downloading." />
+
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button Classes="ghost tall" Padding="16,0" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+                <Button Classes="ghost tall" Padding="16,0" Content="Overwrite" Command="{Binding OverwriteCommand}" />
+                <Button Classes="primary tall" Padding="22,0" Content="Add a number" Command="{Binding RenameCommand}" IsDefault="True" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

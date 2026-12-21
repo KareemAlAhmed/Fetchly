@@ -1,0 +1,134 @@
+<UserControl x:Class="Fetchly.Controls.CustomControls.TabControl"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:cc="using:Fetchly.Controls.CustomControls"
+             xmlns:cv="using:Fetchly.Controls"
+             mc:Ignorable="d"
+             d:DesignHeight="450" d:DesignWidth="800"
+             x:CompileBindings="False"
+             x:Name="Root">
+
+    <UserControl.Resources>
+
+        <!-- Tab button. The "selected" look is the `.selected` class set from IsSelected below. -->
+        <ControlTheme x:Key="TabButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="border"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="6">
+                        <ContentPresenter x:Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Padding="{TemplateBinding Padding}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="Center"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+
+            <!-- order matters: pressed beats hover beats selected -->
+            <Style Selector="^.selected /template/ Border#border">
+                <Setter Property="Background" Value="{DynamicResource Hover_Brush_1}"/>
+            </Style>
+            <Style Selector="^:pointerover /template/ Border#border">
+                <Setter Property="Background" Value="{DynamicResource Hover_Brush_1}"/>
+            </Style>
+            <Style Selector="^:pressed /template/ Border#border">
+                <Setter Property="Background" Value="{DynamicResource Pressed_Brush_1}"/>
+            </Style>
+        </ControlTheme>
+
+    </UserControl.Resources>
+
+    <Grid RowDefinitions="Auto,*">
+
+        <!-- ══ HORIZONTAL strip ══ -->
+        <Border Grid.Row="0"
+                BorderThickness="0,0,0,1"
+                BorderBrush="{DynamicResource Border_Brush_1}"
+                IsVisible="{Binding !#Root.IsVertical}">
+            <ItemsControl ItemsSource="{Binding #Root.Tabs}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Margin="8,4"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Theme="{StaticResource TabButtonStyle}"
+                                Classes.selected="{Binding IsSelected}"
+                                Padding="14,8"
+                                Margin="2,0"
+                                Command="{Binding $parent[cc:TabControl].SelectTabCommand}"
+                                CommandParameter="{Binding}">
+                            <StackPanel Orientation="Horizontal">
+                                <cv:SVGIcon Source="{Binding IconUri}" Size="16" Margin="0,0,8,0"/>
+                                <TextBlock Text="{Binding Header}"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextBrush}"/>
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <!-- ══ VERTICAL + CONTENT row ══ -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{Binding #Root.TabStripWidth}"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Vertical strip -->
+            <ItemsControl Grid.Column="0"
+                          ItemsSource="{Binding #Root.Tabs}"
+                          Margin="0,4"
+                          IsVisible="{Binding #Root.IsVertical}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Theme="{StaticResource TabButtonStyle}"
+                                Classes.selected="{Binding IsSelected}"
+                                Command="{Binding $parent[cc:TabControl].SelectTabCommand}"
+                                CommandParameter="{Binding}">
+                            <StackPanel Orientation="Horizontal">
+                                <cv:SVGIcon Source="{Binding IconUri}" Size="16" Margin="0,0,10,0"/>
+                                <TextBlock Text="{Binding Header}"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextBrush}"/>
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Separator -->
+            <Border Grid.Column="1"
+                    Width="1"
+                    Background="{DynamicResource Border_Brush_1}"
+                    Margin="4,0"
+                    IsVisible="{Binding #Root.IsVertical}"/>
+
+            <!-- Content: the tab's ContentTemplate is instantiated with this control's DataContext
+                 (what the WPF version got by inheritance). Avalonia only builds a template when
+                 Content is non-null, hence Content="{Binding #Root.DataContext}". -->
+            <ContentControl Grid.Column="2"
+                            Content="{Binding #Root.DataContext}"
+                            ContentTemplate="{Binding #Root.SelectedTab.ContentTemplate}"
+                            IsVisible="{Binding #Root.SelectedTab, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            Margin="16,8,0,0"/>
+        </Grid>
+    </Grid>
+</UserControl>

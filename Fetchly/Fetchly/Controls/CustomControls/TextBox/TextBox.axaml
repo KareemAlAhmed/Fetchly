@@ -1,0 +1,83 @@
+<UserControl x:Class="Fetchly.Controls.CustomControls.TextBox"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:conv="clr-namespace:Fetchly.Convertors"
+             xmlns:behaviors="clr-namespace:Fetchly.Behaviors"
+             mc:Ignorable="d"
+             d:DesignHeight="32" d:DesignWidth="200"
+             x:CompileBindings="False"
+             x:Name="Root">
+
+    <UserControl.Resources>
+        <conv:BrushOrResourceFallbackConverter x:Key="BrushOrResourceFallbackConverter"/>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <!-- Was StepperBoxStyle -->
+        <Style Selector="Border.stepperBox">
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="8,4"/>
+        </Style>
+
+        <!-- Was ModernTextBox: borderless inner box. Fluent restyles the inner border on
+             hover/focus, so those states are overridden too. -->
+        <Style Selector="TextBox.bare">
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style Selector="TextBox.bare /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style Selector="TextBox.bare:pointerover /template/ Border#PART_BorderElement, TextBox.bare:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid>
+        <Border x:Name="MainBorder"
+                Classes="stepperBox"
+                Padding="5"
+                BorderThickness="{Binding #Root.BorderThickness}"
+                Background="{Binding #Root.BackgroundColor, Converter={StaticResource BrushOrResourceFallbackConverter}, ConverterParameter=TextBox_Background}"
+                BorderBrush="{Binding #Root.BorderColor, Converter={StaticResource BrushOrResourceFallbackConverter}, ConverterParameter=TextBox_BorderBrush}">
+
+            <TextBox x:Name="PART_TextBox"
+                     Classes="bare"
+                     Text="{Binding #Root.Text, Mode=TwoWay}"
+                     FontSize="{Binding #Root.FontSize}"
+                     VerticalContentAlignment="{Binding #Root.TextVerticalAlignement}"
+                     PlaceholderText="{Binding #Root.Placeholder}"
+                     PlaceholderForeground="Gray"
+                     AcceptsReturn="{Binding #Root.CanAcceptReturn}"
+                     TextWrapping="{Binding #Root.TextWrapping}"
+                     Foreground="{Binding #Root.ForegroundColor, Converter={StaticResource BrushOrResourceFallbackConverter}, ConverterParameter=TextBrush}"
+                     CaretBrush="{Binding #Root.ForegroundColor, Converter={StaticResource BrushOrResourceFallbackConverter}, ConverterParameter=TextBrush}"
+                     behaviors:NumericTextBoxBehavior.IsNumericOnly="{Binding #Root.IsOnlyNumeric}"
+                     behaviors:EnterCommitBehavior.Enable="True"/>
+        </Border>
+
+        <!-- Error ring. The border brush above is a local binding, so an error "state" style
+             could never override it; a separate overlay always can. -->
+        <Border IsHitTestVisible="False"
+                CornerRadius="6"
+                BorderBrush="Red"
+                BorderThickness="{Binding #Root.BorderThickness}"
+                IsVisible="{Binding #Root.HasError}"/>
+
+        <TextBlock Text="{Binding #Root.ErrorText}"
+                   Foreground="Red"
+                   FontSize="11"
+                   Margin="2,0,0,-18"
+                   VerticalAlignment="Bottom"
+                   TextTrimming="CharacterEllipsis"
+                   ToolTip.Tip="{Binding #Root.ErrorText}"
+                   IsVisible="{Binding #Root.ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+    </Grid>
+</UserControl>

@@ -1,0 +1,109 @@
+<UserControl x:Class="Fetchly.Controls.CustomControls.CheckBoxV1"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="24" d:DesignWidth="120"
+             x:CompileBindings="False"
+             x:Name="Root">
+
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="CheckBox.Background.Unchecked" Color="#1F1F1F"/>
+        <SolidColorBrush x:Key="CheckBox.Background.Checked"   Color="#4D8DFF"/>
+        <SolidColorBrush x:Key="CheckBox.Border.Unchecked"     Color="#555555"/>
+        <SolidColorBrush x:Key="CheckBox.Border.Checked"       Color="#4D8DFF"/>
+        <SolidColorBrush x:Key="CheckBox.Border.Hover"         Color="#8A8A8A"/>
+        <SolidColorBrush x:Key="CheckBox.RowHover"             Color="#0FFFFFFF"/>
+        <SolidColorBrush x:Key="CheckBox.CheckMark"            Color="White"/>
+
+        <ControlTheme x:Key="ThemedCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="RowBorder" CornerRadius="3" Padding="3,1,6,1">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+
+                            <Border x:Name="Box" Width="11" Height="11" CornerRadius="2"
+                                    BorderThickness="1.2" VerticalAlignment="Center">
+                                <Grid>
+                                    <Path x:Name="CheckMark"
+                                          Data="M 1,4.5 L 4,7.5 L 9.5,1"
+                                          Stroke="{StaticResource CheckBox.CheckMark}"
+                                          StrokeThickness="1.4"
+                                          StrokeLineCap="Round"
+                                          StrokeJoin="Round"
+                                          Stretch="Uniform"
+                                          Margin="1.5"/>
+                                    <Rectangle x:Name="DashMark" Height="1.4" Margin="2,0"
+                                               VerticalAlignment="Center"
+                                               Fill="{StaticResource CheckBox.CheckMark}"/>
+                                </Grid>
+                            </Border>
+
+                            <ContentPresenter x:Name="PART_ContentPresenter"
+                                              Margin="5,0,0,0"
+                                              VerticalAlignment="Center"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              FontSize="{TemplateBinding FontSize}"
+                                              RecognizesAccessKey="True"/>
+                        </StackPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+
+            <!-- Defaults live in styles (not local values) so the states below can override them.
+                 Later / more specific selectors win. -->
+            <Style Selector="^ /template/ Border#RowBorder">
+                <Setter Property="Background" Value="Transparent"/>
+            </Style>
+            <Style Selector="^ /template/ Border#Box">
+                <Setter Property="Background" Value="{StaticResource CheckBox.Background.Unchecked}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource CheckBox.Border.Unchecked}"/>
+            </Style>
+            <Style Selector="^ /template/ Path#CheckMark">
+                <Setter Property="IsVisible" Value="False"/>
+            </Style>
+            <Style Selector="^ /template/ Rectangle#DashMark">
+                <Setter Property="IsVisible" Value="False"/>
+            </Style>
+
+            <Style Selector="^:pointerover /template/ Border#RowBorder">
+                <Setter Property="Background" Value="{StaticResource CheckBox.RowHover}"/>
+            </Style>
+            <Style Selector="^:pointerover /template/ Border#Box">
+                <Setter Property="BorderBrush" Value="{StaticResource CheckBox.Border.Hover}"/>
+            </Style>
+
+            <Style Selector="^:checked /template/ Border#Box">
+                <Setter Property="Background" Value="{StaticResource CheckBox.Background.Checked}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource CheckBox.Border.Checked}"/>
+            </Style>
+            <Style Selector="^:checked /template/ Path#CheckMark">
+                <Setter Property="IsVisible" Value="True"/>
+            </Style>
+
+            <Style Selector="^:indeterminate /template/ Border#Box">
+                <Setter Property="Background" Value="{StaticResource CheckBox.Background.Checked}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource CheckBox.Border.Checked}"/>
+            </Style>
+            <Style Selector="^:indeterminate /template/ Rectangle#DashMark">
+                <Setter Property="IsVisible" Value="True"/>
+            </Style>
+
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.5"/>
+            </Style>
+        </ControlTheme>
+    </UserControl.Resources>
+
+    <CheckBox Theme="{StaticResource ThemedCheckBoxStyle}"
+              Content="{Binding #Root.Text}"
+              IsChecked="{Binding #Root.IsChecked, Mode=TwoWay}"
+              Foreground="{Binding #Root.ContentColor}"
+              FontSize="{Binding #Root.ContentFontSize}"/>
+</UserControl>

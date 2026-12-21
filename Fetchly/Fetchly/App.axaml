@@ -1,0 +1,85 @@
+﻿<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Fetchly.App"
+             RequestedThemeVariant="Default">
+             <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
+
+    <Application.Styles>
+        <FluentTheme />
+        <StyleInclude Source="avares://Fetchly/Style/Controls.axaml" />
+    </Application.Styles>
+    <Application.Resources>
+      <ResourceDictionary>
+        <!-- "Graphite & Signal" tokens used by the main window. They follow the
+             app's theme (Light / Dark / System) through ThemeDictionaries. -->
+        <ResourceDictionary.ThemeDictionaries>
+            <ResourceDictionary x:Key="Dark">
+                <SolidColorBrush x:Key="Fx.Bg" Color="#0f1115" />
+                <SolidColorBrush x:Key="Fx.Panel" Color="#14161b" />
+                <SolidColorBrush x:Key="Fx.Raised" Color="#1a1d24" />
+                <SolidColorBrush x:Key="Fx.Hover" Color="#1a1e25" />
+                <SolidColorBrush x:Key="Fx.Selected" Color="#182238" />
+                <SolidColorBrush x:Key="Fx.Line" Color="#232731" />
+                <SolidColorBrush x:Key="Fx.LineSoft" Color="#1c2028" />
+                <SolidColorBrush x:Key="Fx.Control" Color="#181b21" />
+                <SolidColorBrush x:Key="Fx.ControlLine" Color="#2a2f3a" />
+                <SolidColorBrush x:Key="Fx.Track" Color="#262b35" />
+                <SolidColorBrush x:Key="Fx.Text" Color="#e7e9ee" />
+                <SolidColorBrush x:Key="Fx.TextSub" Color="#c3c8d2" />
+                <SolidColorBrush x:Key="Fx.TextMute" Color="#9097a3" />
+                <SolidColorBrush x:Key="Fx.Accent" Color="#4f8cff" />
+                <SolidColorBrush x:Key="Fx.AccentText" Color="#7aa7ff" />
+                <SolidColorBrush x:Key="Fx.Ok" Color="#3ecf8e" />
+                <SolidColorBrush x:Key="Fx.Err" Color="#f26d6d" />
+                <SolidColorBrush x:Key="Fx.ErrText" Color="#f27c7c" />
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="Light">
+                <SolidColorBrush x:Key="Fx.Bg" Color="#f4f5f7" />
+                <SolidColorBrush x:Key="Fx.Panel" Color="#ffffff" />
+                <SolidColorBrush x:Key="Fx.Raised" Color="#f0f2f5" />
+                <SolidColorBrush x:Key="Fx.Hover" Color="#f3f5f8" />
+                <SolidColorBrush x:Key="Fx.Selected" Color="#e8effd" />
+                <SolidColorBrush x:Key="Fx.Line" Color="#e1e4ea" />
+                <SolidColorBrush x:Key="Fx.LineSoft" Color="#eceef2" />
+                <SolidColorBrush x:Key="Fx.Control" Color="#ffffff" />
+                <SolidColorBrush x:Key="Fx.ControlLine" Color="#d5d9e0" />
+                <SolidColorBrush x:Key="Fx.Track" Color="#e4e7ec" />
+                <SolidColorBrush x:Key="Fx.Text" Color="#15181e" />
+                <SolidColorBrush x:Key="Fx.TextSub" Color="#3d434d" />
+                <SolidColorBrush x:Key="Fx.TextMute" Color="#5c6370" />
+                <SolidColorBrush x:Key="Fx.Accent" Color="#2563eb" />
+                <SolidColorBrush x:Key="Fx.AccentText" Color="#1d4ed8" />
+                <SolidColorBrush x:Key="Fx.Ok" Color="#15803d" />
+                <SolidColorBrush x:Key="Fx.Err" Color="#dc2626" />
+                <SolidColorBrush x:Key="Fx.ErrText" Color="#b91c1c" />
+            </ResourceDictionary>
+        </ResourceDictionary.ThemeDictionaries>
+        <!-- Same in both themes: white text on this blue passes 4.5:1. -->
+        <SolidColorBrush x:Key="Fx.Button" Color="#2563eb" />
+        <SolidColorBrush x:Key="Fx.ButtonHover" Color="#1d4ed8" />
+        <SolidColorBrush x:Key="Fx.ButtonPressed" Color="#1e40af" />
+
+        <!-- Themed Brushed -->
+        <SolidColorBrush x:Key="MinWindowBackground_Brush_1_Dark" Color="#0e1017" />
+        <SolidColorBrush x:Key="MinWindowBackground_Brush_1_Light" Color="#f4f5f9" />
+        <SolidColorBrush x:Key="PanelBG_Brush_1_Dark" Color="#161925" />
+        <SolidColorBrush x:Key="PanelBG_Brush_1_Light" Color="#fff" />
+        <SolidColorBrush x:Key="PanelBG_Brush_2_Dark" Color="#1d2130" />
+        <SolidColorBrush x:Key="PanelBG_Brush_2_Light" Color="#eef0f6" />
+        <SolidColorBrush x:Key="Line_Brush_1_Dark" Color="#262b3d" />
+        <SolidColorBrush x:Key="Line_Brush_1_Light" Color="#e2e5ee" />
+        <SolidColorBrush x:Key="Text_Brush_1_Dark" Color="#e8eaf3" />
+        <SolidColorBrush x:Key="Text_Brush_1_Light" Color="#1b1e2b" />
+        <SolidColorBrush x:Key="Muted_Text_Brush_1_Dark" Color="#8189a6" />
+        <SolidColorBrush x:Key="Muted_Text_Brush_1_Light" Color="#7a8099" />
+
+         <!-- Uni Brushed -->
+        <SolidColorBrush x:Key="Accent_Brush_1" Color="#6c5ce7" />
+        <SolidColorBrush x:Key="Accent_Brush_2" Color="#00b8d9" />
+        <SolidColorBrush x:Key="OK_Brush" Color="#16a34a" />
+        <SolidColorBrush x:Key="Warn_Brush" Color="#f59e0b" />
+        <SolidColorBrush x:Key="Error_Brush" Color="#ef4444" />
+        <SolidColorBrush x:Key="AccentSoft_Brush_1" Color="#266C5CE7" />
+      </ResourceDictionary>
+    </Application.Resources>
+</Application>

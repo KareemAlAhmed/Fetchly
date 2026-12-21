@@ -1,0 +1,142 @@
+<!--
+  Shared "Graphite & Signal" control styles, used by the main window and the add-download dialog.
+  Included once in App.axaml. Colours come from the Fx.* tokens there, so they follow the theme.
+
+  Classes:
+    TextBlock.mute / .caption          secondary text, small uppercase section labels
+    Button.ghost / .primary            outlined and blue buttons (32 px); add .tall for 40 px, .icon for a 40 px square
+    Border.linkbox + TextBox.bare      the link field: our own border around a borderless TextBox
+    ComboBox.pick                      compact 32 px dropdown
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Text roles -->
+    <Style Selector="TextBlock.mute">
+        <Setter Property="Foreground" Value="{DynamicResource Fx.TextMute}" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="TextBlock.mute.failed">
+        <Setter Property="Foreground" Value="{DynamicResource Fx.ErrText}" />
+    </Style>
+    <Style Selector="TextBlock.mute.ok">
+        <Setter Property="Foreground" Value="{DynamicResource Fx.Ok}" />
+    </Style>
+    <Style Selector="TextBlock.caption">
+        <Setter Property="Foreground" Value="{DynamicResource Fx.TextMute}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="0.6" />
+    </Style>
+
+    <!-- Buttons -->
+    <Style Selector="Button.ghost, Button.primary">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.ghost">
+        <Setter Property="Background" Value="{DynamicResource Fx.Control}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Fx.ControlLine}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource Fx.TextSub}" />
+    </Style>
+    <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Fx.Raised}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Fx.ControlLine}" />
+        <Setter Property="Foreground" Value="{DynamicResource Fx.Text}" />
+    </Style>
+    <Style Selector="Button.ghost:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Fx.Track}" />
+    </Style>
+    <Style Selector="Button.ghost:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="Button.ghost:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Fx.Control}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Fx.ControlLine}" />
+        <Setter Property="Foreground" Value="{DynamicResource Fx.TextMute}" />
+    </Style>
+    <Style Selector="Button.primary">
+        <Setter Property="Background" Value="{DynamicResource Fx.Button}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Fx.ButtonHover}" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Fx.ButtonPressed}" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.primary:disabled">
+        <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Fx.Button}" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.icon">
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Button.tall">
+        <Setter Property="Height" Value="40" />
+    </Style>
+
+    <!-- Compact dropdown (quality picker, "at a time" picker) -->
+    <Style Selector="ComboBox.pick">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Padding" Value="10,0,8,0" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Foreground" Value="{DynamicResource Fx.Text}" />
+        <Setter Property="Background" Value="{DynamicResource Fx.Control}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Fx.ControlLine}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ComboBox.pick:pointerover /template/ Border#Background">
+        <Setter Property="Background" Value="{DynamicResource Fx.Hover}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Fx.ControlLine}" />
+    </Style>
+    <Style Selector="ComboBox.pick:pointerover /template/ ContentControl#ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource Fx.Text}" />
+    </Style>
+    <Style Selector="ComboBox.pick /template/ PathIcon#DropDownGlyph">
+        <Setter Property="Foreground" Value="{DynamicResource Fx.TextMute}" />
+    </Style>
+
+    <!-- Link field -->
+    <Style Selector="TextBox.bare">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource Fx.Text}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <!-- Our blue, not the Windows accent colour Fluent uses by default -->
+        <Setter Property="SelectionBrush" Value="{DynamicResource Fx.Button}" />
+        <Setter Property="SelectionForegroundBrush" Value="White" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Fx.Text}" />
+    </Style>
+    <Style Selector="TextBox.bare:pointerover /template/ Border#PART_BorderElement, TextBox.bare:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="TextBox.bare:pointerover, TextBox.bare:focus">
+        <Setter Property="Foreground" Value="{DynamicResource Fx.Text}" />
+    </Style>
+    <Style Selector="Border.linkbox">
+        <Setter Property="Background" Value="{DynamicResource Fx.Bg}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Fx.ControlLine}" />
+    </Style>
+    <Style Selector="Border.linkbox:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource Fx.Accent}" />
+    </Style>
+</Styles>

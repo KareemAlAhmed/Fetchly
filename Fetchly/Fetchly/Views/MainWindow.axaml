@@ -1,0 +1,585 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Fetchly.ViewModels"
+        xmlns:ctl="using:Fetchly.Controls"
+        xmlns:cc="using:Fetchly.Controls.CustomControls"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
+        x:Class="Fetchly.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        x:CompileBindings="True"
+        Icon="/Assets/fetchly.ico"
+        Title="Fetchly"
+        Width="1280" Height="800" MinWidth="1000" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Fx.Bg}"
+        Foreground="{DynamicResource Fx.Text}"
+        FontSize="13">
+
+    <Design.DataContext>
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <Window.Styles>
+        <!-- Shared text, button and link-field styles live in Style/Controls.axaml. -->
+
+        <!-- Sidebar lists -->
+        <Style Selector="ListBox.nav">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBox.nav > ListBoxItem">
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.TextSub}" />
+        </Style>
+        <Style Selector="ListBox.nav > ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.TextSub}" />
+        </Style>
+        <Style Selector="ListBox.nav > ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Fx.Hover}" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Text}" />
+        </Style>
+        <Style Selector="ListBox.nav > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox.nav > ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Fx.Selected}" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Text}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <!-- Download list -->
+        <Style Selector="ListBox.jobs">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBox.jobs > ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="ListBox.jobs > ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.jobs > ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Fx.Hover}" />
+        </Style>
+        <Style Selector="ListBox.jobs > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox.jobs > ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Fx.Selected}" />
+        </Style>
+
+        <!-- State colours: text, bar and step dots -->
+        <Style Selector="TextBlock.state">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.TextMute}" />
+        </Style>
+        <Style Selector="TextBlock.state.running">
+            <Setter Property="Foreground" Value="{DynamicResource Fx.AccentText}" />
+        </Style>
+        <Style Selector="TextBlock.state.completed">
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Ok}" />
+        </Style>
+        <Style Selector="TextBlock.state.failed">
+            <Setter Property="Foreground" Value="{DynamicResource Fx.ErrText}" />
+        </Style>
+        <Style Selector="ProgressBar.bar">
+            <Setter Property="Height" Value="4" />
+            <Setter Property="MinHeight" Value="4" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Background" Value="{DynamicResource Fx.Track}" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.TextMute}" />
+            <Setter Property="Minimum" Value="0" />
+            <Setter Property="Maximum" Value="100" />
+        </Style>
+        <Style Selector="ProgressBar.bar.running">
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Accent}" />
+        </Style>
+        <Style Selector="ProgressBar.bar.completed">
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Ok}" />
+        </Style>
+        <Style Selector="ProgressBar.bar.failed">
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Err}" />
+        </Style>
+        <Style Selector="Ellipse.step">
+            <Setter Property="Width" Value="14" />
+            <Setter Property="Height" Value="14" />
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="Stroke" Value="{DynamicResource Fx.ControlLine}" />
+            <Setter Property="Fill" Value="Transparent" />
+        </Style>
+        <Style Selector="Ellipse.step.active">
+            <Setter Property="Stroke" Value="{DynamicResource Fx.Accent}" />
+        </Style>
+        <Style Selector="Ellipse.step.done">
+            <Setter Property="Stroke" Value="{DynamicResource Fx.Ok}" />
+            <Setter Property="Fill" Value="{DynamicResource Fx.Ok}" />
+        </Style>
+        <Style Selector="Ellipse.step.failed">
+            <Setter Property="Stroke" Value="{DynamicResource Fx.Err}" />
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*">
+
+        <!-- ═══════════ Header: logo · link bar · live speed · theme ═══════════ -->
+        <Border Grid.Row="0" Background="{DynamicResource Fx.Panel}"
+                BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1" Padding="16,12">
+            <Grid ColumnDefinitions="200,*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Download}" Width="24" Height="24"
+                                    Foreground="{DynamicResource Fx.Accent}" />
+                    <TextBlock Text="Fetchly" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <Border Grid.Column="1" Classes="linkbox" Height="40" CornerRadius="8" BorderThickness="1"
+                        Padding="12,0,5,0">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                        <ctl:StrokeIcon Data="{x:Static ctl:Icons.Link}" Foreground="{DynamicResource Fx.TextMute}"
+                                        VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox Grid.Column="1" Classes="bare" x:Name="LinkBox"
+                                 Text="{Binding LinkText}"
+                                 PlaceholderText="Paste a page or file link. Fetchly finds the video, audio and files on it."
+                                 AutomationProperties.Name="Link to download">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding DetectCommand}" />
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                        <Button Grid.Column="2" Classes="ghost" Height="30" Padding="12,0" Margin="0,0,6,0"
+                                Content="Batch" Command="{Binding BatchCommand}"
+                                ToolTip.Tip="Batch download: many links at once, or a numbered address like img_001.jpg to img_100.jpg"
+                                AutomationProperties.Name="Batch download" />
+                        <Button Grid.Column="3" Classes="primary" Height="30" Padding="14,0"
+                                Content="Detect" Command="{Binding DetectCommand}" />
+                    </Grid>
+                </Border>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="14" Margin="16,0,0,0"
+                            VerticalAlignment="Center">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TotalSpeedText}" FontSize="15" FontWeight="SemiBold"
+                                   HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding ActiveText}" Classes="mute" FontSize="11"
+                                   HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding SpeedLimitText}" FontSize="11" Foreground="{DynamicResource Fx.Accent}"
+                                   HorizontalAlignment="Right" IsVisible="{Binding SpeedLimitText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   ToolTip.Tip="A speed limit is on for all downloads. Change it in Settings." />
+                    </StackPanel>
+                    <cc:Sparkline Values="{Binding SpeedHistory}" Width="96" Height="32"
+                                  Stroke="{DynamicResource Fx.Accent}" StrokeThickness="1.5" />
+                    <Button Classes="ghost icon" Command="{Binding OpenSettingsCommand}"
+                            ToolTip.Tip="Settings" AutomationProperties.Name="Settings">
+                        <ctl:StrokeIcon Data="{x:Static ctl:Icons.Settings}" Width="18" Height="18" />
+                    </Button>
+                    <Button Classes="ghost icon" Command="{Binding ToggleThemeCommand}"
+                            ToolTip.Tip="{Binding ThemeToolTip}"
+                            AutomationProperties.Name="{Binding ThemeToolTip}">
+                        <ctl:StrokeIcon Data="{Binding ThemeIcon}" Width="18" Height="18" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ═══════════ Problem banner: the engine not running, or a missing tool ═══════════ -->
+        <Border Grid.Row="1" IsVisible="{Binding HasBanner}" Background="{DynamicResource Fx.Raised}"
+                BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1" Padding="0">
+            <Grid ColumnDefinitions="4,*,Auto">
+                <Rectangle Fill="#c9962f" IsVisible="{Binding !BannerIsError}" />
+                <Rectangle Fill="{DynamicResource Fx.Err}" IsVisible="{Binding BannerIsError}" />
+                <StackPanel Grid.Column="1" Margin="14,10,16,10" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding BannerTitle}" FontWeight="SemiBold"
+                               AutomationProperties.Name="Problem" />
+                    <TextBlock Text="{Binding BannerText}" Classes="mute" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="0,0,16,0" VerticalAlignment="Center">
+                    <Button Classes="ghost" Padding="12,0" Height="30" Content="Copy details"
+                            Command="{Binding CopyBannerDetailsCommand}" IsVisible="{Binding BannerIsError}" />
+                    <Button Classes="ghost" Padding="12,0" Height="30" Content="Dismiss"
+                            Command="{Binding DismissBannerCommand}" IsVisible="{Binding BannerCanDismiss}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ═══════════ Update bar: a newer Fetchly is downloaded and checked ═══════════ -->
+        <Border Grid.Row="2" IsVisible="{Binding HasUpdateBar}" Background="{DynamicResource Fx.Raised}"
+                BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1" Padding="0">
+            <Grid ColumnDefinitions="4,*,Auto">
+                <Rectangle Fill="{DynamicResource Fx.Accent}" />
+                <StackPanel Grid.Column="1" Margin="14,10,16,10" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding UpdateBarText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding UpdateBarNotes}" Classes="mute" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="0,0,16,0" VerticalAlignment="Center">
+                    <Button Classes="ghost" Padding="12,0" Height="30" Content="Later" Command="{Binding UpdateLaterCommand}"
+                            AutomationProperties.Name="Update later" />
+                    <Button Classes="primary" Padding="12,0" Height="30" Content="Restart to update"
+                            Command="{Binding RestartToUpdateCommand}" IsVisible="{Binding ReadyUpdate, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ═══════════ Body: filters · list · details ═══════════ -->
+        <Grid Grid.Row="3" ColumnDefinitions="216,*,320">
+
+            <!-- Filters -->
+            <Border Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}"
+                    BorderThickness="0,0,1,0" Padding="10,14">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="10,12,10,4">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Ellipse Width="7" Height="7" VerticalAlignment="Center"
+                                     Fill="{DynamicResource Fx.Ok}" IsVisible="{Binding EngineOk}" />
+                            <Ellipse Width="7" Height="7" VerticalAlignment="Center"
+                                     Fill="{DynamicResource Fx.Err}" IsVisible="{Binding !EngineOk}" />
+                            <TextBlock Text="{Binding EngineText}" Classes="mute" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Ellipse Width="7" Height="7" VerticalAlignment="Center"
+                                     Fill="{DynamicResource Fx.Ok}" IsVisible="{Binding ToolsOk}" />
+                            <Ellipse Width="7" Height="7" VerticalAlignment="Center"
+                                     Fill="{DynamicResource Fx.TextMute}" IsVisible="{Binding !ToolsOk}" />
+                            <TextBlock Text="{Binding ToolsText}" Classes="mute" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasSchedule}">
+                            <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="{DynamicResource Fx.Accent}" />
+                            <TextBlock Text="{Binding ScheduleText}" Classes="mute" TextWrapping="Wrap"
+                                       AutomationProperties.Name="Schedule" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel>
+                        <TextBlock Text="DOWNLOADS" Classes="caption" Margin="10,4,10,6" />
+                        <ListBox Classes="nav" ItemsSource="{Binding StatusFilters}"
+                                 SelectedItem="{Binding SelectedStatus}"
+                                 AutomationProperties.Name="Filter by status">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FilterItem">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                                        <Ellipse Width="8" Height="8" Fill="{Binding Dot}" Margin="0,0,10,0"
+                                                 VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Count}" Classes="mute"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <TextBlock Text="TYPE" Classes="caption" Margin="10,18,10,6" />
+                        <ListBox Classes="nav" ItemsSource="{Binding KindFilters}"
+                                 SelectedItem="{Binding SelectedKind}" SelectionMode="Single,Toggle"
+                                 AutomationProperties.Name="Filter by type">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FilterItem">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                                        <ctl:StrokeIcon Data="{Binding Icon}" Margin="0,0,10,0"
+                                                        VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Count}" Classes="mute"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Download list -->
+            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
+                <Border BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1" Padding="16,12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ListTitle}" FontSize="15" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Notice}" IsVisible="{Binding HasNotice}"
+                                       Foreground="{DynamicResource Fx.ErrText}" FontSize="12"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <ComboBox Classes="pick" VerticalAlignment="Center"
+                                      ItemsSource="{Binding WhenDoneOptions}" SelectedItem="{Binding WhenDone}"
+                                      ToolTip.Tip="What to do once every download has finished. Only this once: it goes back to Do nothing afterwards."
+                                      AutomationProperties.Name="When done" />
+                            <ComboBox Classes="pick" VerticalAlignment="Center"
+                                      ItemsSource="{Binding AtOnceOptions}" SelectedItem="{Binding AtOnce}"
+                                      ToolTip.Tip="How many downloads run at the same time. The rest wait in the queue."
+                                      AutomationProperties.Name="Downloads at a time" />
+                            <Button Classes="ghost" Content="Cancel all" Command="{Binding CancelAllCommand}" />
+                            <Button Classes="ghost" Content="Clear finished" Command="{Binding ClearFinishedCommand}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="1" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1"
+                        Padding="16,8">
+                    <Grid ColumnDefinitions="*,150,96,80">
+                        <TextBlock Text="NAME" Classes="caption" />
+                        <TextBlock Grid.Column="1" Text="PROGRESS" Classes="caption" Margin="16,0,0,0" />
+                        <TextBlock Grid.Column="2" Text="SPEED" Classes="caption" HorizontalAlignment="Right" />
+                        <TextBlock Grid.Column="3" Text="TIME LEFT" Classes="caption" HorizontalAlignment="Right" />
+                    </Grid>
+                </Border>
+
+                <ListBox Grid.Row="2" Classes="jobs" ItemsSource="{Binding Rows}"
+                         SelectedItem="{Binding SelectedRow}" DoubleTapped="OnJobDoubleTapped"
+                         AutomationProperties.Name="Downloads">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:JobRowViewModel">
+                            <Border BorderBrush="{DynamicResource Fx.LineSoft}" BorderThickness="0,0,0,1">
+                                <Grid>
+                                    <Rectangle Width="2" HorizontalAlignment="Left" Fill="{DynamicResource Fx.Accent}"
+                                               IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
+                                    <Grid ColumnDefinitions="*,150,96,80" Height="56" Margin="16,0">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <Border Width="34" Height="34" CornerRadius="8"
+                                                    Background="{DynamicResource Fx.Raised}" Margin="0,0,12,0">
+                                                <ctl:StrokeIcon Data="{Binding Icon}" Foreground="{Binding Tint}"
+                                                                Width="18" Height="18" Thickness="1.8" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{Binding Name}" FontWeight="Medium"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding SubText}" Classes="mute"
+                                                           Classes.failed="{Binding IsFailed}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6" Margin="16,0,0,0">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Text="{Binding StateLabel}" Classes="state"
+                                                           Classes.running="{Binding IsRunning}"
+                                                           Classes.completed="{Binding IsCompleted}"
+                                                           Classes.failed="{Binding IsFailed}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding PercentText}" FontSize="12"
+                                                           Foreground="{DynamicResource Fx.TextSub}" />
+                                            </Grid>
+                                            <ProgressBar Classes="bar" Value="{Binding Percent}"
+                                                         IsIndeterminate="{Binding IsIndeterminate}"
+                                                         Classes.running="{Binding IsRunning}"
+                                                         Classes.completed="{Binding IsCompleted}"
+                                                         Classes.failed="{Binding IsFailed}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding SpeedText}" VerticalAlignment="Center"
+                                                   HorizontalAlignment="Right" Foreground="{DynamicResource Fx.TextSub}" />
+                                        <TextBlock Grid.Column="3" Text="{Binding EtaText}" VerticalAlignment="Center"
+                                                   HorizontalAlignment="Right" Foreground="{DynamicResource Fx.TextSub}" />
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <TextBlock Grid.Row="2" Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty}"
+                           Classes="mute" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           TextAlignment="Center" TextWrapping="Wrap" MaxWidth="320" />
+            </Grid>
+
+            <!-- Details of the selected download -->
+            <Border Grid.Column="2" Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}"
+                    BorderThickness="1,0,0,0" Padding="18">
+                <Panel>
+                    <TextBlock Text="Select a download to see its details." IsVisible="{Binding HasNoSelection}"
+                               Classes="mute" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="220" />
+
+                    <DockPanel IsVisible="{Binding HasSelection}">
+                        <!-- Actions (bottom) -->
+                        <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,16,0,0">
+                            <!-- Its place in the queue, for a download waiting to start -->
+                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding SelectedRow.IsWaiting}">
+                                <TextBlock Text="{Binding SelectedRow.QueueText}" Classes="mute" FontSize="12"
+                                           VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.Name="Place in queue" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                                    <Button Classes="ghost" Width="32" Height="32" Padding="0" Command="{Binding MoveCommand}" CommandParameter="top"
+                                            IsEnabled="{Binding SelectedRow.CanMoveUp}" ToolTip.Tip="Start it next" AutomationProperties.Name="Move to top">
+                                        <ctl:StrokeIcon Data="{x:Static ctl:Icons.ToTop}" Width="16" Height="16" />
+                                    </Button>
+                                    <Button Classes="ghost" Width="32" Height="32" Padding="0" Command="{Binding MoveCommand}" CommandParameter="up"
+                                            IsEnabled="{Binding SelectedRow.CanMoveUp}" ToolTip.Tip="Move up" AutomationProperties.Name="Move up">
+                                        <ctl:StrokeIcon Data="{x:Static ctl:Icons.ChevronUp}" Width="16" Height="16" />
+                                    </Button>
+                                    <Button Classes="ghost" Width="32" Height="32" Padding="0" Command="{Binding MoveCommand}" CommandParameter="down"
+                                            IsEnabled="{Binding SelectedRow.CanMoveDown}" ToolTip.Tip="Move down" AutomationProperties.Name="Move down">
+                                        <ctl:StrokeIcon Data="{x:Static ctl:Icons.ChevronDown}" Width="16" Height="16" />
+                                    </Button>
+                                    <Button Classes="ghost" Width="32" Height="32" Padding="0" Command="{Binding MoveCommand}" CommandParameter="bottom"
+                                            IsEnabled="{Binding SelectedRow.CanMoveDown}" ToolTip.Tip="Start it last" AutomationProperties.Name="Move to bottom">
+                                        <ctl:StrokeIcon Data="{x:Static ctl:Icons.ToBottom}" Width="16" Height="16" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                            <!-- Main action, full width: Pause while running, Resume when paused or failed,
+                                 Open file once done -->
+                            <Button Classes="primary tall" HorizontalAlignment="Stretch"
+                                    Command="{Binding PauseCommand}" IsVisible="{Binding SelectedRow.CanPause}"
+                                    AutomationProperties.Name="Pause download">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Pause}" />
+                                    <TextBlock Text="Pause" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="primary tall" HorizontalAlignment="Stretch"
+                                    Command="{Binding ResumeCommand}" IsVisible="{Binding SelectedRow.CanResume}"
+                                    AutomationProperties.Name="Resume download">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Play}" />
+                                    <TextBlock Text="Resume" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="ghost tall" HorizontalAlignment="Stretch"
+                                    Command="{Binding CancelCommand}" IsVisible="{Binding SelectedRow.CanCancel}"
+                                    ToolTip.Tip="Stop and delete the partly downloaded file"
+                                    AutomationProperties.Name="Cancel download">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Stop}" />
+                                    <TextBlock Text="Cancel download" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="primary tall" HorizontalAlignment="Stretch"
+                                    Command="{Binding OpenFileCommand}" IsVisible="{Binding SelectedRow.IsCompleted}"
+                                    AutomationProperties.Name="Open file">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Open}" />
+                                    <TextBlock Text="Open file" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="ghost tall" HorizontalAlignment="Stretch"
+                                    Command="{Binding ConvertCommand}" IsVisible="{Binding SelectedRow.CanConvert}"
+                                    ToolTip.Tip="Make an MP3, M4A or MP4 copy of this file"
+                                    AutomationProperties.Name="Convert">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Audio}" />
+                                    <TextBlock Text="Convert…" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="ghost tall" HorizontalAlignment="Stretch"
+                                    Command="{Binding ChecksumCommand}" IsVisible="{Binding SelectedRow.IsCompleted}"
+                                    ToolTip.Tip="MD5 and SHA checksums of the file, to compare with the download page's"
+                                    AutomationProperties.Name="Checksum">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Shield}" />
+                                    <TextBlock Text="Checksum…" />
+                                </StackPanel>
+                            </Button>
+                            <Grid ColumnDefinitions="*,8,Auto">
+                                <Button Grid.Column="0" Classes="ghost tall" HorizontalAlignment="Stretch"
+                                        Command="{Binding ShowInFolderCommand}"
+                                        AutomationProperties.Name="Show in folder">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <ctl:StrokeIcon Data="{x:Static ctl:Icons.Folder}" />
+                                        <TextBlock Text="Show in folder" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="2" Classes="ghost icon" Command="{Binding RemoveCommand}"
+                                        IsEnabled="{Binding SelectedRow.CanRemove}"
+                                        ToolTip.Tip="Remove from the list (the file stays on disk)"
+                                        AutomationProperties.Name="Remove from the list">
+                                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Trash}" />
+                                </Button>
+                            </Grid>
+                            <TextBlock Classes="mute" IsVisible="{Binding SelectedRow.HasLastTry}"
+                                       Text="{Binding SelectedRow.LastTryText, StringFormat='Last try {0}'}" />
+                        </StackPanel>
+
+                        <ScrollViewer>
+                            <StackPanel Spacing="16">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding SelectedRow.OutDir}" Classes="mute"
+                                               TextTrimming="PathSegmentEllipsis" />
+                                    <TextBlock Text="{Binding SelectedRow.Name}" FontSize="16" FontWeight="SemiBold"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Text="{Binding SelectedRow.PercentText}" FontSize="34" FontWeight="Bold"
+                                               LetterSpacing="-0.5" />
+                                    <TextBlock Text="{Binding SelectedRow.StateLabel}" Classes="state" FontSize="13"
+                                               VerticalAlignment="Center" Margin="0,8,0,0"
+                                               Classes.running="{Binding SelectedRow.IsRunning}"
+                                               Classes.completed="{Binding SelectedRow.IsCompleted}"
+                                               Classes.failed="{Binding SelectedRow.IsFailed}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <ProgressBar Classes="bar" Height="8" MinHeight="8" CornerRadius="3"
+                                                 Value="{Binding SelectedRow.Percent}"
+                                                 IsIndeterminate="{Binding SelectedRow.IsIndeterminate}"
+                                                 Classes.running="{Binding SelectedRow.IsRunning}"
+                                                 Classes.completed="{Binding SelectedRow.IsCompleted}"
+                                                 Classes.failed="{Binding SelectedRow.IsFailed}" />
+                                    <TextBlock Text="{Binding SelectedRow.BytesText}" Classes="mute" />
+                                </StackPanel>
+
+                                <Grid ColumnDefinitions="*,10,*">
+                                    <Border Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="12,10">
+                                        <StackPanel>
+                                            <TextBlock Text="Speed" Classes="mute" FontSize="11" />
+                                            <TextBlock Text="{Binding SelectedRow.SpeedText}" FontSize="15" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="2" Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="12,10">
+                                        <StackPanel>
+                                            <TextBlock Text="Time left" Classes="mute" FontSize="11" />
+                                            <TextBlock Text="{Binding SelectedRow.EtaText}" FontSize="15" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="STEPS" Classes="caption" />
+                                    <ItemsControl ItemsSource="{Binding SelectedRow.Steps}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="8" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:JobStep">
+                                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                                    <Ellipse Classes="step" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                             Classes.active="{Binding IsActive}"
+                                                             Classes.done="{Binding IsDone}"
+                                                             Classes.failed="{Binding IsFailed}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding State}" Classes="mute"
+                                                               VerticalAlignment="Center" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <Border Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="12,10"
+                                        IsVisible="{Binding SelectedRow.HasError}">
+                                    <TextBlock Text="{Binding SelectedRow.ErrorText}" TextWrapping="Wrap" FontSize="12"
+                                               Foreground="{DynamicResource Fx.ErrText}" />
+                                </Border>
+                                <Border Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="12,10"
+                                        IsVisible="{Binding SelectedRow.HasNote}">
+                                    <TextBlock Text="{Binding SelectedRow.NoteText}" TextWrapping="Wrap" FontSize="12"
+                                               Foreground="{DynamicResource Fx.TextSub}" />
+                                </Border>
+                                <!-- The virus check of a download finished in this session -->
+                                <Border Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="12,10"
+                                        IsVisible="{Binding SelectedRow.HasVirusText}">
+                                    <Panel>
+                                        <TextBlock Text="{Binding SelectedRow.VirusText}" TextWrapping="Wrap" FontSize="12"
+                                                   Foreground="{DynamicResource Fx.TextSub}" IsVisible="{Binding !SelectedRow.IsThreat}" />
+                                        <TextBlock Text="{Binding SelectedRow.VirusText}" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource Fx.ErrText}" IsVisible="{Binding SelectedRow.IsThreat}" />
+                                    </Panel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Panel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

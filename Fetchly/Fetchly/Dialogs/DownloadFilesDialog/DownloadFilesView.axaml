@@ -1,0 +1,240 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Fetchly.Dialogs.DownloadFilesDialog"
+        xmlns:ctl="using:Fetchly.Controls"
+        mc:Ignorable="d" d:DesignWidth="840" d:DesignHeight="640"
+        x:Class="Fetchly.Dialogs.DownloadFilesDialog.DownloadFilesView"
+        x:DataType="vm:DownloadFilesViewModel"
+        x:CompileBindings="True"
+        Title="Add download"
+        SizeToContent="WidthAndHeight" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        WindowDecorations="None"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        Foreground="{DynamicResource Fx.Text}" FontSize="13">
+
+    <Design.DataContext>
+        <vm:DownloadFilesViewModel />
+    </Design.DataContext>
+
+    <!-- Buttons, text roles and the link field come from Style/Controls.axaml (shared with the main window). -->
+    <Window.Styles>
+        <!-- One detected file -->
+        <Style Selector="Border.row">
+            <Setter Property="MinHeight" Value="56" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Padding" Value="12,8,8,8" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Line}" />
+            <Setter Property="Background" Value="{DynamicResource Fx.Raised}" />
+        </Style>
+        <Style Selector="Border.row:pointerover">
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.ControlLine}" />
+        </Style>
+
+        <!-- Kind tints: the same mid-tones as the download list (icons only, never text) -->
+        <Style Selector="ctl|StrokeIcon.kind">
+            <Setter Property="Foreground" Value="#c9962f" />
+        </Style>
+        <Style Selector="ctl|StrokeIcon.kind.video">
+            <Setter Property="Foreground" Value="#4f8cff" />
+        </Style>
+        <Style Selector="ctl|StrokeIcon.kind.audio">
+            <Setter Property="Foreground" Value="#d16bbd" />
+        </Style>
+        <Style Selector="ctl|StrokeIcon.kind.image">
+            <Setter Property="Foreground" Value="#2bb3a6" />
+        </Style>
+
+        <!-- Quality picker -->
+        <Style Selector="ComboBox.pick">
+            <Setter Property="MinWidth" Value="190" />
+        </Style>
+
+        <!-- Per-row download button: blue, then green with a check once the server accepted it.
+             #15803d keeps white text and icon above 4.5:1 in both themes. -->
+        <Style Selector="Button.dl">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="Button.dl.started">
+            <Setter Property="Background" Value="#15803d" />
+        </Style>
+        <Style Selector="Button.dl.started:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#166534" />
+        </Style>
+        <Style Selector="Button.dl.started:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#14532d" />
+        </Style>
+
+        <!-- Type filters: small pills; the one shown has an accent outline (not color alone: it is also SemiBold). -->
+        <Style Selector="Button.chip">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="CornerRadius" Value="13" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="Button.chip.on">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.chip.on /template/ ContentPresenter#PART_ContentPresenter, Button.chip.on:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Accent}" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Text}" />
+        </Style>
+
+        <Style Selector="ProgressBar.scan">
+            <Setter Property="Height" Value="2" />
+            <Setter Property="MinHeight" Value="2" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Accent}" />
+        </Style>
+    </Window.Styles>
+
+    <!-- The card. The 48 px margin leaves room for the shadow, which is drawn outside the border.
+         Empty card space drags the window (there is no title bar). -->
+    <Border Width="720" Margin="48" Padding="24" PointerPressed="OnCardPressed"
+            HorizontalAlignment="Center" VerticalAlignment="Center"
+            CornerRadius="12" BorderThickness="1"
+            BorderBrush="{DynamicResource Fx.Line}" Background="{DynamicResource Fx.Panel}"
+            BoxShadow="0 20 60 0 #59000000">
+        <StackPanel>
+            <!-- Header -->
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,16">
+                <TextBlock Text="Add download" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="ghost" Width="36" Height="36" Padding="0"
+                        BorderThickness="0" Background="Transparent"
+                        Command="{Binding CloseCommand}"
+                        ToolTip.Tip="Close (Esc)" AutomationProperties.Name="Close">
+                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Stop}" Width="18" Height="18" />
+                </Button>
+            </Grid>
+
+            <!-- Link -->
+            <TextBlock Text="Link" Classes="mute" Margin="0,0,0,6" />
+            <Border Classes="linkbox" Height="44" CornerRadius="8" BorderThickness="1" Padding="12,0,5,0">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Link}" Foreground="{DynamicResource Fx.TextMute}"
+                                    VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox Grid.Column="1" x:Name="UrlBox" Classes="bare" FontSize="14"
+                             Text="{Binding PageUrl}"
+                             PlaceholderText="Paste a page or file link"
+                             AutomationProperties.Name="Page address">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding ScanCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <Button Grid.Column="2" Classes="primary" Height="34" Padding="14,0"
+                            Content="Find files" Command="{Binding ScanCommand}" />
+                </Grid>
+            </Border>
+            <ProgressBar Classes="scan" IsIndeterminate="True" IsVisible="{Binding IsScanning}" Margin="2,6,2,0" />
+
+            <!-- Problems and status -->
+            <Border IsVisible="{Binding HasError}" Background="{DynamicResource Fx.Raised}"
+                    CornerRadius="8" Padding="12,10" Margin="0,12,0,0">
+                <TextBlock Text="{Binding Error}" TextWrapping="Wrap" FontSize="12"
+                           Foreground="{DynamicResource Fx.ErrText}" />
+            </Border>
+            <TextBlock Text="{Binding StatusText}" Classes="mute" TextWrapping="Wrap" Margin="0,14,0,10" />
+
+            <!-- Type filters and ticking -->
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,10" IsVisible="{Binding HasFiles}">
+                <ItemsControl ItemsSource="{Binding Filters}" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FileFilterViewModel">
+                            <Button Classes="ghost chip" Classes.on="{Binding IsActive}" Margin="0,0,6,4"
+                                    Content="{Binding Label}" Command="{Binding Pick}" CommandParameter="{Binding Group}"
+                                    AutomationProperties.Name="{Binding Label, StringFormat='Show {0}'}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+                    <Button Classes="ghost chip" Content="Select all" Command="{Binding SelectAllCommand}" />
+                    <Button Classes="ghost chip" Content="Select none" Command="{Binding SelectNoneCommand}" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Detected files -->
+            <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasFiles}">
+                <ItemsControl ItemsSource="{Binding Files}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FileRowViewModel">
+                            <Border Classes="row" IsVisible="{Binding IsShown}">
+                                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" VerticalAlignment="Center">
+                                    <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                              AutomationProperties.Name="{Binding Name, StringFormat='Select {0}'}"
+                                              ToolTip.Tip="Include in Download selected" />
+                                    <Border Grid.Column="1" Width="34" Height="34" CornerRadius="8" Margin="0,0,12,0"
+                                            Background="{DynamicResource Fx.Panel}">
+                                        <ctl:StrokeIcon Classes="kind" Classes.video="{Binding IsVideo}" Classes.audio="{Binding IsAudio}"
+                                                        Classes.image="{Binding IsImage}" Data="{Binding Icon}"
+                                                        Width="18" Height="18" Thickness="1.8" />
+                                    </Border>
+
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Subtitle}" Classes="mute" />
+                                    </StackPanel>
+
+                                    <ComboBox Grid.Column="3" Classes="pick" Margin="12,0,8,0" VerticalAlignment="Center"
+                                              ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}"
+                                              AutomationProperties.Name="Quality">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:QualityOptionViewModel">
+                                                <TextBlock Text="{Binding Display}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+
+                                    <Button Grid.Column="4" Classes="primary dl" Classes.started="{Binding IsStarted}"
+                                            Command="{Binding DownloadCommand}"
+                                            AutomationProperties.Name="Download this file" ToolTip.Tip="Download this file">
+                                        <Panel>
+                                            <ctl:StrokeIcon Data="{x:Static ctl:Icons.Download}" IsVisible="{Binding !IsStarted}" />
+                                            <ctl:StrokeIcon Data="{x:Static ctl:Icons.Check}" Thickness="2.4" IsVisible="{Binding IsStarted}" />
+                                        </Panel>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Footer -->
+            <Border BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="0,16,0,0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <ctl:StrokeIcon Data="{x:Static ctl:Icons.Folder}" Width="16" Height="16"
+                                        Foreground="{DynamicResource Fx.TextMute}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SaveFolder}" Classes="mute" MaxWidth="300"
+                                   TextTrimming="PathSegmentEllipsis" VerticalAlignment="Center"
+                                   ToolTip.Tip="{Binding SaveFolder}" AutomationProperties.Name="Saving to" />
+                        <Button Classes="ghost" Height="28" Padding="10,0" Content="Change"
+                                Command="{Binding ChangeSaveFolderCommand}"
+                                AutomationProperties.Name="Change download folder" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <Button Classes="ghost tall" Padding="16,0" Content="Download later"
+                                Command="{Binding DownloadSelectedLaterCommand}"
+                                ToolTip.Tip="Add the selected files to the list without starting them"
+                                AutomationProperties.Name="Download selected later" />
+                        <Button Classes="primary tall" Padding="18,0" Content="{Binding DownloadSelectedText}"
+                                Command="{Binding DownloadSelectedCommand}"
+                                AutomationProperties.Name="{Binding DownloadSelectedText}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

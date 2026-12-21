@@ -1,0 +1,114 @@
+<UserControl x:Class="Fetchly.Controls.CustomControls.LabeledSlider"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="30" d:DesignWidth="260"
+             x:CompileBindings="False"
+             x:Name="Root">
+
+    <UserControl.Resources>
+
+        <!-- Colours reach the template parts through the Slider's own Foreground / Background
+             (TemplateBinding), which replaces the WPF "AncestorType=LabeledSlider" bindings. -->
+
+        <!-- Filled part of the track (left of the thumb). Must be named PART_DecreaseButton. -->
+        <ControlTheme x:Key="FillRepeat" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="Transparent" Height="18">
+                        <Border Height="4" CornerRadius="2,0,0,2" VerticalAlignment="Center"
+                                Background="{TemplateBinding Background}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
+        <!-- Empty part of the track (right of the thumb). Must be named PART_IncreaseButton. -->
+        <ControlTheme x:Key="EmptyRepeat" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="Transparent" Height="18"/>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
+        <ControlTheme x:Key="RoundThumb" TargetType="Thumb">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Ellipse Width="14" Height="14" Fill="{TemplateBinding Background}"/>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
+        <ControlTheme x:Key="SlimSlider" TargetType="Slider">
+            <Setter Property="Focusable" Value="False"/>  
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Grid Height="18">
+                        <!-- unfilled track -->
+                        <Border Height="4" CornerRadius="2" BorderThickness="1"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{DynamicResource Border_Brush_1}"/>
+                        <Track x:Name="PART_Track"
+                               Minimum="{TemplateBinding Minimum}"
+                               Maximum="{TemplateBinding Maximum}"
+                               Value="{TemplateBinding Value, Mode=TwoWay}"
+                               IsDirectionReversed="{TemplateBinding IsDirectionReversed}"
+                               Orientation="Horizontal">
+                            <Track.DecreaseButton>
+                                <RepeatButton Name="PART_DecreaseButton"
+                                              Theme="{StaticResource FillRepeat}"
+                                              Background="{TemplateBinding Foreground}"/>
+                            </Track.DecreaseButton>
+                            <Thumb Theme="{StaticResource RoundThumb}"
+                                   Background="{TemplateBinding Foreground}"/>
+                            <Track.IncreaseButton>
+                                <RepeatButton Name="PART_IncreaseButton"
+                                              Theme="{StaticResource EmptyRepeat}"/>
+                            </Track.IncreaseButton>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </UserControl.Resources>
+
+    <Grid ColumnDefinitions="*,Auto">
+
+        <!-- Foreground = accent (fill + thumb), Background = unfilled track -->
+        <Slider Theme="{StaticResource SlimSlider}"
+                VerticalAlignment="Center"
+                Minimum="{Binding #Root.Minimum}"
+                Maximum="{Binding #Root.Maximum}"
+                SmallChange="{Binding #Root.Step}"
+                Foreground="{Binding #Root.AccentBrush}"
+                Background="{Binding #Root.TrackBrush}"
+                Value="{Binding #Root.Value, Mode=TwoWay}"/>
+
+        <TextBlock x:Name="ValueLabel" Grid.Column="1"
+                   Width="{Binding #Root.TextWidth}"
+                   Margin="12,0,0,0" VerticalAlignment="Center"
+                   TextAlignment="Right" FontSize="13"
+                   Foreground="{Binding #Root.TextBrush}"/>
+    </Grid>
+</UserControl>
+
+<!-- Defaults: theme accent, shows "80%"
+<cv:LabeledSlider Width="260" Value="{Binding Volume, Mode=TwoWay}" />
+
+Custom color and format
+<cv:LabeledSlider Width="260"
+                  AccentBrush="#22C55E"
+                  Minimum="0" Maximum="1" Step="0.05"
+                  ValueFormat="{}{0:P0}"
+                  Value="{Binding Opacity, Mode=TwoWay}" />
+
+Other formats
+<cv:LabeledSlider Minimum="8" Maximum="32" ValueFormat="{}{0:0} px" TextWidth="60" />
+<cv:LabeledSlider Minimum="0" Maximum="2" Step="0.1" ValueFormat="{}{0:0.0}x" />
+-->

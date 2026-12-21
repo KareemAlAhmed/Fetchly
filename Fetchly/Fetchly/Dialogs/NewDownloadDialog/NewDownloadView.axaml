@@ -1,0 +1,247 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Fetchly.Dialogs.NewDownloadDialog"
+        xmlns:dl="using:Fetchly.Dialogs.DownloadFilesDialog"
+        xmlns:ctl="using:Fetchly.Controls"
+        xmlns:sys="using:System"
+        mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="440"
+        x:Class="Fetchly.Dialogs.NewDownloadDialog.NewDownloadView"
+        x:DataType="vm:NewDownloadViewModel"
+        x:CompileBindings="True"
+        Title="New download"
+        SizeToContent="WidthAndHeight" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        WindowDecorations="None"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        Foreground="{DynamicResource Fx.Text}" FontSize="13">
+
+    <Design.DataContext>
+        <vm:NewDownloadViewModel />
+    </Design.DataContext>
+
+    <Window.Styles>
+        <!-- Field labels down the left, as in XDM -->
+        <Style Selector="TextBlock.label">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,14,0" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.TextMute}" />
+        </Style>
+        <Style Selector="Border.field">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,0,4,0" />
+        </Style>
+        <Style Selector="ComboBox.field">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.square">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ctl|StrokeIcon.kind">
+            <Setter Property="Foreground" Value="#c9962f" />
+        </Style>
+        <Style Selector="ProgressBar.scan">
+            <Setter Property="Height" Value="3" />
+            <Setter Property="MinHeight" Value="3" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Background" Value="{DynamicResource Fx.Track}" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Accent}" />
+        </Style>
+        <Style Selector="ctl|StrokeIcon.kind.video">
+            <Setter Property="Foreground" Value="#4f8cff" />
+        </Style>
+        <Style Selector="ctl|StrokeIcon.kind.audio">
+            <Setter Property="Foreground" Value="#d16bbd" />
+        </Style>
+        <Style Selector="ctl|StrokeIcon.kind.image">
+            <Setter Property="Foreground" Value="#2bb3a6" />
+        </Style>
+    </Window.Styles>
+
+    <!-- The card; the margin leaves room for the shadow. Empty card space drags the window. -->
+    <Border Width="680" Margin="48" Padding="24,20,24,20" PointerPressed="OnCardPressed"
+            CornerRadius="12" BorderThickness="1"
+            BorderBrush="{DynamicResource Fx.Line}" Background="{DynamicResource Fx.Panel}"
+            BoxShadow="0 20 60 0 #59000000">
+        <StackPanel>
+            <!-- Header -->
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,18">
+                <TextBlock Text="New download" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="ghost" Width="36" Height="36" Padding="0"
+                        BorderThickness="0" Background="Transparent" Command="{Binding CancelCommand}"
+                        ToolTip.Tip="Close (Esc)" AutomationProperties.Name="Close">
+                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Stop}" Width="18" Height="18" />
+                </Button>
+            </Grid>
+
+            <!-- While the link is scanned -->
+            <StackPanel IsVisible="{Binding IsScanning}" Spacing="8" Margin="0,-6,0,16">
+                <ProgressBar Classes="scan" IsIndeterminate="True" />
+                <TextBlock Text="Finding the file and its qualities… this takes a few seconds" Classes="mute" FontSize="12"
+                           AutomationProperties.Name="Scanning" />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="Auto,*,Auto,120" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                  IsEnabled="{Binding !IsScanning}">
+                <!-- File -->
+                <TextBlock Classes="label" Text="File" />
+                <Border Grid.Column="1" Classes="field linkbox">
+                    <TextBox x:Name="NameBox" Classes="bare" Text="{Binding FileName}" VerticalAlignment="Center"
+                             AutomationProperties.Name="File name" />
+                </Border>
+
+                <!-- The file: its kind, a preview, its size -->
+                <StackPanel Grid.Column="3" Grid.RowSpan="3" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Top">
+                    <Button Classes="ghost" Width="64" Height="64" Padding="0" CornerRadius="10"
+                            Command="{Binding PreviewCommand}"
+                            ToolTip.Tip="Open the page in the browser" AutomationProperties.Name="Preview in the browser">
+                        <Panel>
+                            <ctl:StrokeIcon Data="{x:Static ctl:Icons.Play}" Width="26" Height="26" Thickness="1.8"
+                                            IsVisible="{Binding IsVideo}" />
+                            <ctl:StrokeIcon Classes="kind audio" Data="{x:Static ctl:Icons.Audio}" Width="26" Height="26" Thickness="1.8"
+                                            IsVisible="{Binding IsAudio}" />
+                            <ctl:StrokeIcon Classes="kind image" Data="{x:Static ctl:Icons.Image}" Width="26" Height="26" Thickness="1.8"
+                                            IsVisible="{Binding IsImage}" />
+                            <ctl:StrokeIcon Classes="kind" Data="{x:Static ctl:Icons.File}" Width="26" Height="26" Thickness="1.8"
+                                            IsVisible="{Binding IsDocument}" />
+                            <ctl:StrokeIcon Classes="kind" Data="{x:Static ctl:Icons.Archive}" Width="26" Height="26" Thickness="1.8"
+                                            IsVisible="{Binding IsArchive}" />
+                        </Panel>
+                    </Button>
+                    <TextBlock Text="{Binding SizeText}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center"
+                               AutomationProperties.Name="Size" />
+                </StackPanel>
+
+                <!-- Quality (only when there is a choice) -->
+                <TextBlock Grid.Row="1" Classes="label" Text="Quality" Margin="0,10,14,0" IsVisible="{Binding HasQualities}" />
+                <ComboBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="pick field" Margin="0,10,0,0"
+                          IsVisible="{Binding HasQualities}"
+                          ItemsSource="{Binding Qualities}" SelectedItem="{Binding SelectedQuality}"
+                          AutomationProperties.Name="Quality">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="dl:QualityOptionViewModel">
+                            <TextBlock Text="{Binding Display}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <!-- Category -->
+                <TextBlock Grid.Row="2" Classes="label" Text="Category" Margin="0,10,14,0" />
+                <ComboBox Grid.Row="2" Grid.Column="1" Classes="pick field" Margin="0,10,0,0"
+                          ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                          AutomationProperties.Name="Category">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CategoryChoice">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Ellipse Width="9" Height="9" Fill="{Binding Dot}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Grid.Row="2" Grid.Column="2" Classes="ghost square" Margin="8,10,0,0"
+                        Command="{Binding AddCategoryCommand}"
+                        ToolTip.Tip="New category" AutomationProperties.Name="New category">
+                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Plus}" Width="16" Height="16" />
+                </Button>
+
+                <!-- A new category's name, typed in place -->
+                <Border Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Classes="field linkbox" Margin="0,8,0,0"
+                        IsVisible="{Binding IsAddingCategory}">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBox x:Name="CategoryBox" Classes="bare" Text="{Binding NewCategoryName}" VerticalAlignment="Center"
+                                 PlaceholderText="Name of the new category" AutomationProperties.Name="New category name">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding ConfirmCategoryCommand}" />
+                                <KeyBinding Gesture="Escape" Command="{Binding CancelCategoryCommand}" />
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                        <Button Grid.Column="1" Classes="primary" Height="28" Padding="12,0" Margin="4,0" Content="Add"
+                                Command="{Binding ConfirmCategoryCommand}" />
+                        <Button Grid.Column="2" Classes="ghost" Height="28" Padding="10,0" Content="Cancel"
+                                Command="{Binding CancelCategoryCommand}" />
+                    </Grid>
+                </Border>
+
+                <!-- Save to: the folder, recent folders, browse -->
+                <TextBlock Grid.Row="4" Classes="label" Text="Save to" Margin="0,10,14,0" />
+                <Border Grid.Row="4" Grid.Column="1" Classes="field linkbox" Margin="0,10,0,0">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBox Classes="bare" Text="{Binding SaveTo}" VerticalAlignment="Center"
+                                 AutomationProperties.Name="Save to folder" />
+                        <Button Grid.Column="1" Classes="ghost" Width="28" Height="28" Padding="0"
+                                BorderThickness="0" Background="Transparent" IsVisible="{Binding HasRecentFolders}"
+                                ToolTip.Tip="Recent folders" AutomationProperties.Name="Recent folders">
+                            <ctl:StrokeIcon Data="{x:Static ctl:Icons.ChevronDown}" Width="14" Height="14" />
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight" ItemsSource="{Binding RecentFolders}">
+                                    <MenuFlyout.ItemContainerTheme>
+                                        <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="sys:String">
+                                            <Setter Property="Header" Value="{Binding}" />
+                                            <Setter Property="Command" Value="{Binding $parent[Window].((vm:NewDownloadViewModel)DataContext).UseFolderCommand}" />
+                                            <Setter Property="CommandParameter" Value="{Binding}" />
+                                        </ControlTheme>
+                                    </MenuFlyout.ItemContainerTheme>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                </Border>
+                <Button Grid.Row="4" Grid.Column="2" Classes="ghost square" Margin="8,10,0,0"
+                        Command="{Binding BrowseCommand}"
+                        ToolTip.Tip="Choose a folder" AutomationProperties.Name="Choose a folder">
+                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Folder}" Width="16" Height="16" />
+                </Button>
+
+                <!-- Free space -->
+                <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="2,8,0,0">
+                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Drive}" Width="15" Height="15"
+                                    Foreground="{DynamicResource Fx.TextMute}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding FreeSpaceText}" Classes="mute" VerticalAlignment="Center"
+                               AutomationProperties.Name="Free space" />
+                </StackPanel>
+
+                <!-- Subtitles (only when the video has some) -->
+                <TextBlock Grid.Row="6" Classes="label" Text="Subtitles" Margin="0,10,14,0" IsVisible="{Binding HasSubtitles}" />
+                <ComboBox Grid.Row="6" Grid.Column="1" Classes="pick field" Margin="0,10,0,0"
+                          IsVisible="{Binding HasSubtitles}"
+                          ItemsSource="{Binding SubtitleChoices}" SelectedItem="{Binding SelectedSubtitle}"
+                          ToolTip.Tip="Saved next to the file as an SRT that players pick up by themselves"
+                          AutomationProperties.Name="Subtitles" />
+            </Grid>
+
+            <!-- Problems -->
+            <Border IsVisible="{Binding HasError}" Background="{DynamicResource Fx.Raised}"
+                    CornerRadius="8" Padding="12,10" Margin="0,14,0,0">
+                <TextBlock Text="{Binding Error}" TextWrapping="Wrap" FontSize="12"
+                           Foreground="{DynamicResource Fx.ErrText}" />
+            </Border>
+
+            <!-- Footer: connections, then the buttons -->
+            <Border BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,1,0,0" Margin="0,18,0,0" Padding="0,16,0,0">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                    <TextBlock Text="Segments" Classes="mute" VerticalAlignment="Center" Margin="0,0,10,0"
+                               ToolTip.Tip="Connections for this download" />
+                    <ComboBox Grid.Column="1" Classes="pick" MinWidth="80" Height="36"
+                              ItemsSource="{Binding SegmentOptions}" SelectedItem="{Binding Segments}"
+                              AutomationProperties.Name="Segments (connections)" />
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
+                        <Button Classes="ghost tall" Padding="16,0" Content="Download later"
+                                Command="{Binding DownloadLaterCommand}"
+                                ToolTip.Tip="Add it to the list without starting" />
+                        <Button Classes="ghost tall" Padding="18,0" Content="Cancel" Command="{Binding CancelCommand}" />
+                        <Button Classes="primary tall" Padding="22,0" Content="Download" IsDefault="True"
+                                Command="{Binding DownloadCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

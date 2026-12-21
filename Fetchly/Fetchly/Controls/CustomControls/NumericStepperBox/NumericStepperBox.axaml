@@ -1,0 +1,82 @@
+<UserControl x:Class="Fetchly.Controls.CustomControls.NumericStepperBox"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:customControls="using:Fetchly.Controls.CustomControls"
+             xmlns:converters="clr-namespace:Fetchly.Convertors"
+             mc:Ignorable="d"
+             d:DesignHeight="32" d:DesignWidth="120"
+             x:CompileBindings="False"
+             x:Name="Root">
+
+    <UserControl.Resources>
+        <converters:NumericToStringConverter x:Key="NumericToStringConverter"/>
+        <converters:BrushOrResourceFallbackConverter x:Key="BrushOrResourceFallbackConverter"/>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <!-- Was SpinRepeatButtonStyle -->
+        <Style Selector="RepeatButton.spin">
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="5,0"/>
+            <Setter Property="FontSize" Value="8"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="RepeatButton.spin:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Hover_Brush_1}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        </Style>
+        <Style Selector="RepeatButton.spin:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Pressed_Brush_1}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        </Style>
+        <Style Selector="RepeatButton.spin:disabled">
+            <Setter Property="Opacity" Value="0.35"/>
+        </Style>
+    </UserControl.Styles>
+
+    <!-- Single unified border around the whole control -->
+    <Border x:Name="OuterBorder"
+            Background="{Binding #Root.BackgroundColor, Converter={StaticResource BrushOrResourceFallbackConverter}, ConverterParameter=TextBox_Background}"
+            BorderBrush="{Binding #Root.BorderColor, Converter={StaticResource BrushOrResourceFallbackConverter}, ConverterParameter=TextBox_BorderBrush}"
+            BorderThickness="1.5"
+            CornerRadius="6"
+            Padding="4,0">
+        <Grid ColumnDefinitions="*,Auto">
+
+            <!-- Inner TextBox: border/background suppressed, so only OuterBorder shows -->
+            <customControls:TextBox x:Name="ValueTextBox"
+                                    Grid.Column="0"
+                                    Background="Transparent"
+                                    ForegroundColor="{Binding #Root.ForegroundColor, Converter={StaticResource BrushOrResourceFallbackConverter}, ConverterParameter=TextBrush}"
+                                    BorderThickness="0"
+                                    BorderBrush="Transparent"
+                                    Text="{Binding #Root.Value, Converter={StaticResource NumericToStringConverter}, Mode=TwoWay}"
+                                    IsOnlyNumeric="True"
+                                    Placeholder="{Binding #Root.Placeholder}"
+                                    ErrorText="{Binding #Root.ErrorText}"/>
+
+            <StackPanel Grid.Column="1" Orientation="Vertical" VerticalAlignment="Center">
+                <RepeatButton Classes="spin" Content="▲"
+                              Click="IncreaseButton_Click"
+                              IsEnabled="{Binding #Root.CanIncrease}"/>
+                <RepeatButton Classes="spin" Content="▼"
+                              Click="DecreaseButton_Click"
+                              IsEnabled="{Binding #Root.CanDecrease}"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>
+
+<!--
+<customControls:NumericStepperBox Grid.Column="2" Height="30" Width="80"
+    Value="{Binding CompartmentAttributesFontSize, Mode=TwoWay}"
+    Step="1" Minimum="0" Maximum="72"/>
+-->

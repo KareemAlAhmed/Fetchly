@@ -1,0 +1,551 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Fetchly.Dialogs.SettingsDialog"
+        xmlns:mvm="using:Fetchly.ViewModels"
+        xmlns:ctl="using:Fetchly.Controls"
+        mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="560"
+        x:Class="Fetchly.Dialogs.SettingsDialog.SettingsView"
+        x:DataType="vm:SettingsViewModel"
+        x:CompileBindings="True"
+        Title="Settings"
+        SizeToContent="WidthAndHeight" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        WindowDecorations="None"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        Foreground="{DynamicResource Fx.Text}" FontSize="13">
+
+    <Design.DataContext>
+        <vm:SettingsViewModel />
+    </Design.DataContext>
+
+    <Window.Styles>
+        <!-- One setting: a label and hint on the left, its control on the right. -->
+        <Style Selector="Border.setting">
+            <Setter Property="Padding" Value="0,14" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Line}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.TextMute}" />
+            <Setter Property="Margin" Value="0,18,0,0" />
+        </Style>
+        <Style Selector="ComboBox.pick">
+            <Setter Property="MinWidth" Value="180" />
+        </Style>
+        <!-- Schedule days: Fetchly's blue when chosen. -->
+        <Style Selector="ToggleButton.day">
+            <Setter Property="Background" Value="{DynamicResource Fx.Raised}" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.TextMute}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="ToggleButton.day:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Fx.Accent}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="ToggleButton.day:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Fx.Accent}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+    </Window.Styles>
+
+    <!-- The card; the margin leaves room for the shadow. Empty card space drags the window. -->
+    <Border Width="600" Margin="48" Padding="24" PointerPressed="OnCardPressed"
+            CornerRadius="12" BorderThickness="1"
+            BorderBrush="{DynamicResource Fx.Line}" Background="{DynamicResource Fx.Panel}"
+            BoxShadow="0 20 60 0 #59000000">
+        <StackPanel>
+            <!-- Header -->
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+                <TextBlock Text="Settings" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="ghost" Width="36" Height="36" Padding="0"
+                        BorderThickness="0" Background="Transparent"
+                        Command="{Binding CloseCommand}"
+                        ToolTip.Tip="Close (Esc)" AutomationProperties.Name="Close">
+                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Stop}" Width="18" Height="18" />
+                </Button>
+            </Grid>
+
+            <ScrollViewer MaxHeight="620" Margin="0,0,-12,0" Padding="0,0,12,0" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+            <!-- Downloads -->
+            <TextBlock Text="DOWNLOADS" Classes="section" />
+
+            <Border Classes="setting">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Save downloads in" FontWeight="SemiBold" />
+                    <Border Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="12,9">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <ctl:StrokeIcon Data="{x:Static ctl:Icons.Folder}" Width="16" Height="16"
+                                            Foreground="{DynamicResource Fx.TextMute}" Margin="0,0,10,0"
+                                            VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding DownloadFolder}" TextTrimming="PathSegmentEllipsis"
+                                       VerticalAlignment="Center" ToolTip.Tip="{Binding DownloadFolder}"
+                                       AutomationProperties.Name="Download folder" />
+                        </Grid>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="primary" Padding="14,0" Height="32" Content="Change folder…"
+                                Command="{Binding ChangeFolderCommand}" />
+                        <Button Classes="ghost" Padding="14,0" Height="32" Content="Open"
+                                Command="{Binding OpenFolderCommand}" />
+                        <Button Classes="ghost" Padding="14,0" Height="32" Content="Use Downloads\Fetchly"
+                                Command="{Binding UseDefaultFolderCommand}" IsVisible="{Binding !IsDefaultFolder}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding FolderError}" IsVisible="{Binding FolderError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                               Foreground="{DynamicResource Fx.ErrText}" TextWrapping="Wrap" FontSize="12" />
+                    <TextBlock Text="New downloads go here. Downloads already in the list keep their folder."
+                               Classes="mute" TextWrapping="Wrap" FontSize="12" />
+                </StackPanel>
+            </Border>
+
+            <!-- Categories: each kind of file has its own folder -->
+            <Border Classes="setting">
+                <StackPanel Spacing="8">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="Categories" FontWeight="SemiBold" />
+                        <TextBlock Text="Each kind of file goes in its own folder. Unless you choose one, it is a folder named after the category inside the folder above."
+                                   Classes="mute" TextWrapping="Wrap" FontSize="12" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Categories}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CategoryRowViewModel">
+                                <Grid ColumnDefinitions="Auto,110,*,Auto" Margin="0,3">
+                                    <Ellipse Width="9" Height="9" Fill="{Binding Dot}" VerticalAlignment="Center" Margin="2,0,10,0" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" Text="{Binding FolderPath}" Classes="mute" FontSize="12"
+                                               VerticalAlignment="Center" TextTrimming="PathSegmentEllipsis"
+                                               ToolTip.Tip="{Binding FolderPath}" />
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" Margin="10,0,0,0">
+                                        <Button Classes="ghost" Width="30" Height="30" Padding="0"
+                                                Command="{Binding ChangeCommand}"
+                                                ToolTip.Tip="Choose its folder" AutomationProperties.Name="{Binding Name, StringFormat='Choose the folder for {0}'}">
+                                            <ctl:StrokeIcon Data="{x:Static ctl:Icons.Folder}" Width="15" Height="15" />
+                                        </Button>
+                                        <Button Classes="ghost" Height="30" Padding="10,0" FontSize="12" Content="Default"
+                                                Command="{Binding ResetCommand}" IsVisible="{Binding HasOwnFolder}"
+                                                ToolTip.Tip="Back to the folder inside the download folder" AutomationProperties.Name="{Binding Name, StringFormat='Reset the folder for {0}'}" />
+                                        <Button Classes="ghost" Width="30" Height="30" Padding="0"
+                                                Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}"
+                                                ToolTip.Tip="Remove this category" AutomationProperties.Name="{Binding Name, StringFormat='Remove {0}'}">
+                                            <ctl:StrokeIcon Data="{x:Static ctl:Icons.Trash}" Width="15" Height="15" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Border Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="10,0" Height="32">
+                            <TextBox Classes="bare" Text="{Binding NewCategoryName}" VerticalAlignment="Center"
+                                     PlaceholderText="New category name" AutomationProperties.Name="New category name">
+                                <TextBox.KeyBindings>
+                                    <KeyBinding Gesture="Enter" Command="{Binding AddCategoryCommand}" />
+                                </TextBox.KeyBindings>
+                            </TextBox>
+                        </Border>
+                        <Button Grid.Column="1" Classes="ghost" Padding="14,0" Height="32" Margin="8,0,0,0"
+                                Content="Add category" Command="{Binding AddCategoryCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="setting">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,16,0">
+                        <TextBlock Text="Downloads at a time" FontWeight="SemiBold" />
+                        <TextBlock Text="The rest wait in the queue and start as others finish."
+                                   Classes="mute" TextWrapping="Wrap" FontSize="12" />
+                    </StackPanel>
+                    <ComboBox Grid.Column="1" Classes="pick" VerticalAlignment="Center"
+                              ItemsSource="{Binding Main.AtOnceOptions}" SelectedItem="{Binding Main.AtOnce}"
+                              AutomationProperties.Name="Downloads at a time">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="mvm:MainViewModel+AtOnceOption">
+                                <TextBlock Text="{Binding Value}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </Grid>
+            </Border>
+
+            <Border Classes="setting">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,16,0">
+                        <TextBlock Text="Connections per download" FontWeight="SemiBold" />
+                        <TextBlock Text="Each file is fetched in pieces over this many connections. More keep the speed up when the server is slow; fewer are gentler on a slow line."
+                                   Classes="mute" TextWrapping="Wrap" FontSize="12" />
+                    </StackPanel>
+                    <ComboBox Grid.Column="1" Classes="pick" VerticalAlignment="Center"
+                              ItemsSource="{Binding ConnectionOptions}" SelectedItem="{Binding Connections}"
+                              AutomationProperties.Name="Connections per download" />
+                </Grid>
+            </Border>
+
+            <Border Classes="setting">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,16,0">
+                        <TextBlock Text="When the file is already there" FontWeight="SemiBold" />
+                        <TextBlock Text="A file of the same name in the folder: keep both by adding a number, replace the old one once the new one has finished, or ask each time. Batch downloads never ask; they add a number."
+                                   Classes="mute" TextWrapping="Wrap" FontSize="12" />
+                    </StackPanel>
+                    <ComboBox Grid.Column="1" Classes="pick" VerticalAlignment="Center"
+                              ItemsSource="{Binding OnExistsOptions}" SelectedItem="{Binding OnExists}"
+                              AutomationProperties.Name="When the file is already there" />
+                </Grid>
+            </Border>
+
+            <Border Classes="setting">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,16,0">
+                        <TextBlock Text="Speed limit" FontWeight="SemiBold" />
+                        <TextBlock Text="The most all downloads together may use, to leave room for browsing and calls. Running downloads follow a change at once."
+                                   Classes="mute" TextWrapping="Wrap" FontSize="12" />
+                    </StackPanel>
+                    <ComboBox Grid.Column="1" Classes="pick" VerticalAlignment="Center"
+                              ItemsSource="{Binding Main.SpeedOptions}" SelectedItem="{Binding Main.SpeedLimit}"
+                              AutomationProperties.Name="Speed limit" />
+                </Grid>
+            </Border>
+
+            <Border Classes="setting">
+                <StackPanel Spacing="4">
+                    <CheckBox IsChecked="{Binding Main.WatchClipboard}" Content="Open New download when I copy a download link"
+                              AutomationProperties.Name="Open New download when I copy a download link" />
+                    <TextBlock Text="For links to files (videos, music, archives, programs, PDFs) and to video pages on sites such as YouTube, Vimeo, TikTok, Instagram, X and Facebook. Other links are left alone."
+                               Classes="mute" TextWrapping="Wrap" FontSize="12" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="setting">
+                <StackPanel Spacing="8">
+                    <CheckBox IsChecked="{Binding ShowProgress}" Content="Show a progress window when a download starts"
+                              AutomationProperties.Name="Show a progress window when a download starts" />
+                    <CheckBox IsChecked="{Binding ShowComplete}" Content="Show &quot;Download complete&quot; when a download finishes"
+                              AutomationProperties.Name="Show Download complete when a download finishes" />
+                    <TextBlock Text="Double-click a download in the list to open its progress window at any time."
+                               Classes="mute" TextWrapping="Wrap" FontSize="12" />
+                </StackPanel>
+            </Border>
+
+            <!-- Schedule -->
+            <TextBlock Text="SCHEDULE" Classes="section" />
+            <Border Classes="setting">
+                <StackPanel Spacing="10">
+                    <CheckBox IsChecked="{Binding ScheduleOn}" Content="Start downloads on a schedule"
+                              AutomationProperties.Name="Start downloads on a schedule" />
+                    <StackPanel Spacing="10" IsEnabled="{Binding ScheduleOn}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="Start at" VerticalAlignment="Center" Width="56" />
+                            <Border Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="10,0" Height="32" Width="90">
+                                <TextBox Classes="bare" Text="{Binding ScheduleStart}" VerticalAlignment="Center"
+                                         PlaceholderText="02:00" AutomationProperties.Name="Start time" />
+                            </Border>
+                            <TextBlock Text="Stop at" VerticalAlignment="Center" Margin="12,0,0,0" />
+                            <Border Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="10,0" Height="32" Width="90">
+                                <TextBox Classes="bare" Text="{Binding ScheduleStop}" VerticalAlignment="Center"
+                                         PlaceholderText="no stop" AutomationProperties.Name="Stop time" />
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="On" VerticalAlignment="Center" Width="56" />
+                            <ItemsControl ItemsSource="{Binding Days}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SettingsViewModel+DayOption">
+                                        <ToggleButton Classes="day" IsChecked="{Binding IsOn}" Content="{Binding Label}" MinWidth="46" Height="30"
+                                                      Padding="8,0"
+                                                      AutomationProperties.Name="{Binding Label}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="When the scheduled downloads finish" VerticalAlignment="Center" />
+                            <ComboBox Grid.Column="1" Classes="pick" ItemsSource="{Binding AfterRunOptions}" SelectedItem="{Binding AfterRun}"
+                                      AutomationProperties.Name="When the scheduled downloads finish">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="mvm:MainViewModel+WhenDoneOption">
+                                        <TextBlock Text="{Binding Label}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+                    </StackPanel>
+                    <TextBlock Text="{Binding ScheduleError}" IsVisible="{Binding ScheduleError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                               Foreground="{DynamicResource Fx.ErrText}" TextWrapping="Wrap" FontSize="12" />
+                    <TextBlock Classes="mute" TextWrapping="Wrap" FontSize="12"
+                               Text="At the start time, downloads added with &quot;Download later&quot; begin, along with any the schedule paused before. At the stop time, what is still downloading pauses and carries on at the next start. Downloads you paused yourself are left alone. Fetchly must be running; it can stay minimized." />
+                </StackPanel>
+            </Border>
+
+            <!-- Startup and the tray -->
+            <TextBlock Text="STARTUP" Classes="section" />
+            <Border Classes="setting">
+                <StackPanel Spacing="10">
+                    <StackPanel Spacing="2">
+                        <CheckBox IsChecked="{Binding StartWithWindows}" Content="Start Fetchly when you sign in to Windows"
+                                  AutomationProperties.Name="Start Fetchly when you sign in to Windows" />
+                        <TextBlock Classes="mute" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0"
+                                   Text="It starts in the tray, without its window, so browser downloads, the schedule and copied links work from the start." />
+                        <TextBlock Classes="mute" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" Foreground="{DynamicResource Fx.ErrText}"
+                                   Text="{Binding StartWithWindowsError}" IsVisible="{Binding StartWithWindowsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <StackPanel Spacing="2">
+                        <CheckBox IsChecked="{Binding CloseToTray}" Content="Closing the window keeps Fetchly running in the tray"
+                                  AutomationProperties.Name="Closing the window keeps Fetchly running in the tray" />
+                        <TextBlock Classes="mute" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0"
+                                   Text="Downloads carry on. Open Fetchly again from its tray icon; quit from the icon's menu." />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Appearance -->
+            <TextBlock Text="APPEARANCE" Classes="section" />
+            <Border Classes="setting">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Theme" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" Classes="pick" VerticalAlignment="Center"
+                              ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding Theme}"
+                              AutomationProperties.Name="Theme">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ThemeOption">
+                                <TextBlock Text="{Binding Label}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </Grid>
+            </Border>
+
+            <!-- Browser -->
+            <TextBlock Text="CONNECTION" Classes="section" />
+            <Border Classes="setting">
+                <StackPanel Spacing="8">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="Proxy" FontWeight="SemiBold" />
+                        <TextBlock Text="Scans, downloads and yt-dlp all connect through it."
+                                   Classes="mute" TextWrapping="Wrap" FontSize="12" />
+                    </StackPanel>
+                    <RadioButton GroupName="proxy" IsChecked="{Binding ProxySystem}" Content="Use the Windows proxy settings"
+                                 AutomationProperties.Name="Use the Windows proxy settings" />
+                    <TextBlock Text="{Binding SystemProxyText}" Classes="mute" FontSize="12" Margin="28,-6,0,0" TextWrapping="Wrap" />
+                    <RadioButton GroupName="proxy" IsChecked="{Binding ProxyNone}" Content="No proxy"
+                                 AutomationProperties.Name="No proxy" />
+                    <RadioButton GroupName="proxy" IsChecked="{Binding ProxyManual}" Content="Use this proxy"
+                                 AutomationProperties.Name="Use this proxy" />
+                    <Grid ColumnDefinitions="Auto,8,*,8,90" RowDefinitions="Auto,8,Auto,8,Auto" Margin="28,0,0,0"
+                          IsEnabled="{Binding ProxyManual}">
+                        <ComboBox Classes="pick" ItemsSource="{Binding ProxyTypes}" SelectedItem="{Binding ProxyType}"
+                                  MinWidth="100" AutomationProperties.Name="Proxy type" />
+                        <Border Grid.Column="2" Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="10,0" Height="32">
+                            <TextBox Classes="bare" Text="{Binding ProxyHost}" VerticalAlignment="Center"
+                                     PlaceholderText="Address, like 127.0.0.1" AutomationProperties.Name="Proxy address" />
+                        </Border>
+                        <Border Grid.Column="4" Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="10,0" Height="32">
+                            <TextBox Classes="bare" Text="{Binding ProxyPort}" VerticalAlignment="Center"
+                                     PlaceholderText="Port" AutomationProperties.Name="Proxy port" />
+                        </Border>
+                        <Border Grid.Row="2" Grid.ColumnSpan="3" Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="10,0" Height="32">
+                            <TextBox Classes="bare" Text="{Binding ProxyUser}" VerticalAlignment="Center"
+                                     PlaceholderText="User name (if it asks for one)" AutomationProperties.Name="Proxy user name" />
+                        </Border>
+                        <Border Grid.Row="2" Grid.Column="4" Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="10,0" Height="32">
+                            <TextBox Classes="bare" Text="{Binding ProxyPassword}" VerticalAlignment="Center" PasswordChar="•"
+                                     PlaceholderText="Password" AutomationProperties.Name="Proxy password" />
+                        </Border>
+                        <Button Grid.Row="4" Classes="ghost" Padding="14,0" Height="32" HorizontalAlignment="Left"
+                                Content="Apply" Command="{Binding ApplyProxyCommand}" />
+                    </Grid>
+                    <TextBlock Text="{Binding ProxyError}" IsVisible="{Binding ProxyError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                               Foreground="{DynamicResource Fx.ErrText}" TextWrapping="Wrap" FontSize="12" />
+                    <TextBlock Text="{Binding ProxyInfo}" IsVisible="{Binding ProxyInfo, Converter={x:Static ObjectConverters.IsNotNull}}"
+                               Classes="mute" TextWrapping="Wrap" FontSize="12" />
+                    <TextBlock Classes="mute" TextWrapping="Wrap" FontSize="12"
+                               Text="The password is kept encrypted for your Windows account. Some streams are fetched by ffmpeg, which only works with an HTTP proxy." />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="SAFETY" Classes="section" />
+            <Border Classes="setting">
+                <StackPanel Spacing="8">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="Check finished downloads for viruses" FontWeight="SemiBold" />
+                        <TextBlock Text="Programs and archives wait for the check before they can be opened from Fetchly."
+                                   Classes="mute" TextWrapping="Wrap" FontSize="12" />
+                    </StackPanel>
+                    <RadioButton GroupName="virus" IsChecked="{Binding VirusWindows}" Content="With Windows' antivirus (recommended)"
+                                 AutomationProperties.Name="With Windows' antivirus" />
+                    <TextBlock Classes="mute" TextWrapping="Wrap" FontSize="12" Margin="28,-6,0,0"
+                               Text="As browsers do: your antivirus (Microsoft Defender or another) scans the file, and it is marked as downloaded from the internet, so Windows warns before an unknown program runs." />
+                    <RadioButton GroupName="virus" IsChecked="{Binding VirusProgram}" Content="With this program"
+                                 AutomationProperties.Name="With this program" />
+                    <StackPanel Spacing="8" Margin="28,0,0,0" IsEnabled="{Binding VirusProgram}">
+                        <Grid ColumnDefinitions="*,8,Auto">
+                            <Border Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="10,0" Height="32">
+                                <TextBox Classes="bare" Text="{Binding VirusProgramPath}" VerticalAlignment="Center"
+                                         PlaceholderText="The scanner, like C:\Program Files\...\scan.exe" AutomationProperties.Name="Virus scanner program" />
+                            </Border>
+                            <Button Grid.Column="2" Classes="ghost" Padding="14,0" Height="32" Content="Browse…"
+                                    Command="{Binding BrowseVirusProgramCommand}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,8,*">
+                            <TextBlock Text="Arguments" Classes="mute" VerticalAlignment="Center" />
+                            <Border Grid.Column="2" Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="10,0" Height="32">
+                                <TextBox Classes="bare" Text="{Binding VirusArgs}" VerticalAlignment="Center" FontFamily="Consolas,Menlo,monospace"
+                                         AutomationProperties.Name="Virus scanner arguments" />
+                            </Border>
+                        </Grid>
+                        <TextBlock Classes="mute" TextWrapping="Wrap" FontSize="12"
+                                   Text="{}{file} becomes the file's path. Exit code 0 means nothing was found; any other code is shown as a problem." />
+                    </StackPanel>
+                    <TextBlock Text="{Binding VirusProblem}" IsVisible="{Binding VirusProblem, Converter={x:Static ObjectConverters.IsNotNull}}"
+                               Foreground="{DynamicResource Fx.ErrText}" TextWrapping="Wrap" FontSize="12" />
+                    <RadioButton GroupName="virus" IsChecked="{Binding VirusOff}" Content="Don't check"
+                                 AutomationProperties.Name="Don't check for viruses" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="BROWSER" Classes="section" />
+            <Border Classes="setting">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,16,0">
+                            <TextBlock Text="Browser extension" FontWeight="SemiBold" />
+                            <TextBlock Text="Lists the videos and music a page plays, with a download button, and sends the browser's own downloads to Fetchly. For Chrome, Edge and Opera."
+                                       Classes="mute" TextWrapping="Wrap" FontSize="12" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="ghost" Padding="14,0" Height="32" VerticalAlignment="Center"
+                                Content="Show folder" Command="{Binding OpenExtensionFolderCommand}" />
+                    </Grid>
+                    <CheckBox IsChecked="{Binding Main.BrowserLogins}" Content="Use my browser login for videos that need one"
+                              AutomationProperties.Name="Use my browser login for videos that need one" />
+                    <TextBlock Classes="mute" TextWrapping="Wrap" FontSize="12"
+                               Text="Age-restricted, members-only and private videos: open the video in the browser where you are signed in and use Fetchly's toolbar button or right-click. The browser then sends that site's cookies with the page. They stay on this computer, and only that site gets them." />
+
+                    <!-- Logins for pasted links: pairing with the extension -->
+                    <Border BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,4,0,0">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,16,0">
+                                    <TextBlock Text="Logins for links you paste" FontWeight="SemiBold" />
+                                    <TextBlock Classes="mute" TextWrapping="Wrap" FontSize="12"
+                                               Text="Pair Fetchly with the browser extension once, and links you paste or copy can use the browser's login too. When a site needs one, the browser asks you before it shares it, and you can always allow a site there." />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <Button Classes="ghost" Padding="14,0" Height="32" Content="Unpair" IsVisible="{Binding IsPaired}"
+                                            Command="{Binding UnpairCommand}" AutomationProperties.Name="Unpair the browser" />
+                                    <Button Classes="ghost" Padding="14,0" Height="32" Content="{Binding PairButtonText}"
+                                            Command="{Binding PairCommand}" AutomationProperties.Name="{Binding PairButtonText}" />
+                                </StackPanel>
+                            </Grid>
+                            <Border IsVisible="{Binding HasNewCode}" Background="{DynamicResource Fx.Raised}" CornerRadius="8" Padding="12,8">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <SelectableTextBlock Text="{Binding NewCode}" FontFamily="Consolas" FontSize="15" VerticalAlignment="Center" />
+                                    <Button Grid.Column="1" Classes="primary" Padding="14,0" Height="30" Content="Copy"
+                                            Command="{Binding CopyCodeCommand}" AutomationProperties.Name="Copy the pairing code" />
+                                </Grid>
+                            </Border>
+                            <TextBlock Text="{Binding BridgeText}" TextWrapping="Wrap" FontSize="12"
+                                       Classes="mute" Classes.ok="{Binding BridgeConnected}"
+                                       AutomationProperties.HelpText="Browser pairing status" />
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Classes="mute" TextWrapping="Wrap" FontSize="12"
+                               Text="To add it: open the browser's extensions page (chrome://extensions, edge://extensions or opera://extensions), turn on Developer mode, choose Load unpacked, and pick this folder:" />
+                    <SelectableTextBlock Text="{Binding ExtensionFolder}" FontSize="12" TextWrapping="Wrap"
+                                         AutomationProperties.Name="Browser extension folder" />
+                </StackPanel>
+            </Border>
+
+            <!-- Tools -->
+            <TextBlock Text="TOOLS" Classes="section" />
+            <Border Classes="setting">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,16,0">
+                            <TextBlock Text="Fetchly" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding AppVersionText}" Classes="mute" FontSize="12" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button Classes="primary" Padding="14,0" Height="32" Content="Restart to update"
+                                    Command="{Binding Main.RestartToUpdateCommand}"
+                                    IsVisible="{Binding Main.ReadyUpdate, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <Button Classes="ghost" Padding="14,0" Height="32" Content="Check for updates"
+                                    Command="{Binding CheckAppUpdateCommand}" AutomationProperties.Name="Check for Fetchly updates" />
+                        </StackPanel>
+                    </Grid>
+                    <ProgressBar Classes="scan" IsIndeterminate="{Binding AppUpdateIndeterminate}" Value="{Binding AppUpdateProgress}" Maximum="1"
+                                 IsVisible="{Binding IsCheckingApp}" />
+                    <TextBlock Text="{Binding AppUpdateStatus}" Classes="mute" TextWrapping="Wrap" FontSize="12" />
+                    <CheckBox IsChecked="{Binding AppAutoUpdate}" Content="Download Fetchly updates automatically (checks once a day; installs only when you say)"
+                              AutomationProperties.Name="Download Fetchly updates automatically" />
+                </StackPanel>
+            </Border>
+            <Border Classes="setting">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,16,0">
+                            <TextBlock Text="yt-dlp" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding YtDlpVersion}" Classes="mute" FontSize="12"
+                                       AutomationProperties.Name="yt-dlp version" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="ghost" Padding="14,0" Height="32" VerticalAlignment="Center"
+                                Content="Check for updates" Command="{Binding CheckForUpdatesCommand}" />
+                    </Grid>
+                    <ProgressBar Classes="scan" IsIndeterminate="True" IsVisible="{Binding IsUpdating}" />
+                    <TextBlock Text="{Binding UpdateStatus}" Classes="mute" TextWrapping="Wrap" FontSize="12"
+                               AutomationProperties.Name="Update status" />
+                    <CheckBox IsChecked="{Binding AutoUpdate}" Content="Keep yt-dlp up to date (checks once a day)"
+                              AutomationProperties.Name="Keep yt-dlp up to date" />
+                    <TextBlock Text="Sites change often; an old yt-dlp stops finding videos on them."
+                               Classes="mute" TextWrapping="Wrap" FontSize="12" />
+                </StackPanel>
+            </Border>
+            <Border Classes="setting">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,16,0">
+                        <TextBlock Text="Activity log" FontWeight="SemiBold" />
+                        <TextBlock Text="What Fetchly was asked to do, and by which button or source. Send it along when something goes wrong."
+                                   Classes="mute" TextWrapping="Wrap" FontSize="12" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="ghost" Padding="14,0" Height="32" Content="Open log"
+                            Command="{Binding OpenActivityLogCommand}" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+            <Border Classes="setting" BorderThickness="0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,16,0">
+                        <TextBlock Text="ffmpeg and yt-dlp" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Main.ToolsText}" Classes="mute" TextWrapping="Wrap" FontSize="12" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="ghost" Padding="14,0" Height="32" Content="Licenses"
+                            Command="{Binding OpenLicensesCommand}" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+
+            </StackPanel>
+            </ScrollViewer>
+
+            <!-- Footer -->
+            <Border BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,1,0,0" Margin="0,6,0,0" Padding="0,16,0,0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="Changes are saved as you make them. Esc to close." Classes="mute" />
+                        <TextBlock Text="{Binding AppVersion}" Classes="mute" FontSize="11"
+                                   AutomationProperties.Name="App version" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="primary tall" Padding="18,0" Content="Done"
+                            Command="{Binding CloseCommand}" />
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

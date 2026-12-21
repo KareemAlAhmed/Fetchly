@@ -1,0 +1,69 @@
+<UserControl x:Class="Fetchly.Controls.CustomControls.DataTable"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             x:Name="Root">
+
+    <UserControl.Styles>
+        <!-- Classes applied from code-behind. Brushes/hover come from styles instead of the
+             WPF SetResourceReference + MouseEnter/MouseLeave code. -->
+        <Style Selector="Border.tableLine">
+            <Setter Property="BorderBrush" Value="{DynamicResource Border_Brush_1}"/>
+        </Style>
+        <Style Selector="Border.tableRow">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Border.tableRow:pointerover">
+            <Setter Property="Background" Value="{DynamicResource Hover_Brush_1}"/>
+        </Style>
+        <Style Selector="TextBlock.tableHeader">
+            <Setter Property="Foreground" Value="{DynamicResource Disabled_Text_Brush_1}"/>
+        </Style>
+        <Style Selector="TextBlock.tableCell">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <ControlTheme x:Key="ActionButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="6,4"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border x:Name="btn"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="4"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter x:Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover /template/ Border#btn">
+                <Setter Property="Background" Value="{DynamicResource Hover_Brush_1}"/>
+            </Style>
+            <Style Selector="^:pressed /template/ Border#btn">
+                <Setter Property="Background" Value="{DynamicResource Pressed_Brush_1}"/>
+            </Style>
+        </ControlTheme>
+    </UserControl.Resources>
+
+    <Border BorderBrush="{DynamicResource Border_Brush_1}"
+            BorderThickness="1"
+            CornerRadius="10"
+            ClipToBounds="True">
+        <!-- Single shared Grid built entirely in code-behind -->
+        <Grid x:Name="TableGrid"/>
+    </Border>
+</UserControl>

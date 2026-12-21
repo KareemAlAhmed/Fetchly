@@ -1,0 +1,101 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Fetchly.Dialogs.ConvertDialog"
+        xmlns:ctl="using:Fetchly.Controls"
+        mc:Ignorable="d" d:DesignWidth="620" d:DesignHeight="460"
+        x:Class="Fetchly.Dialogs.ConvertDialog.ConvertView"
+        x:DataType="vm:ConvertViewModel"
+        x:CompileBindings="True"
+        Title="Convert"
+        SizeToContent="WidthAndHeight" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        WindowDecorations="None"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        Foreground="{DynamicResource Fx.Text}" FontSize="13">
+
+    <Design.DataContext>
+        <vm:ConvertViewModel />
+    </Design.DataContext>
+
+    <Window.Styles>
+        <!-- One format to pick: a card, outlined in blue when chosen. -->
+        <Style Selector="ListBox.formats ListBoxItem">
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Line}" />
+            <Setter Property="Background" Value="{DynamicResource Fx.Raised}" />
+        </Style>
+        <Style Selector="ListBox.formats ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Fx.Raised}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Accent}" />
+        </Style>
+        <Style Selector="ListBox.formats ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Fx.Raised}" />
+        </Style>
+        <Style Selector="ProgressBar.convert">
+            <Setter Property="Height" Value="4" />
+            <Setter Property="MinHeight" Value="4" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Accent}" />
+            <Setter Property="Background" Value="{DynamicResource Fx.Raised}" />
+        </Style>
+    </Window.Styles>
+
+    <Border Width="520" Margin="48" Padding="24" PointerPressed="OnCardPressed"
+            CornerRadius="12" BorderThickness="1"
+            BorderBrush="{DynamicResource Fx.Line}" Background="{DynamicResource Fx.Panel}"
+            BoxShadow="0 20 60 0 #59000000">
+        <StackPanel Spacing="14">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Convert" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding FileName}" Classes="mute" FontSize="12" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding FileName}" AutomationProperties.Name="File" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="ghost" Width="36" Height="36" Padding="0" VerticalAlignment="Top"
+                        BorderThickness="0" Background="Transparent" Command="{Binding CancelCommand}"
+                        ToolTip.Tip="Close (Esc)" AutomationProperties.Name="Close">
+                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Stop}" Width="18" Height="18" />
+                </Button>
+            </Grid>
+
+            <ListBox Classes="formats" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}"
+                     IsEnabled="{Binding IsIdle}" Background="Transparent" AutomationProperties.Name="Format">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ConvertOption">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Hint}" Classes="mute" FontSize="12" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <StackPanel Spacing="8" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <ProgressBar Classes="convert" Value="{Binding Percent}" Maximum="100" IsVisible="{Binding IsBusy}" />
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" IsVisible="{Binding !IsError}" AutomationProperties.Name="Status" />
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" IsVisible="{Binding IsError}"
+                           Foreground="{DynamicResource Fx.ErrText}" AutomationProperties.Name="Problem" />
+                <TextBlock Text="The original file is kept." Classes="mute" FontSize="12" IsVisible="{Binding IsDone}" />
+            </StackPanel>
+
+            <Border BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
+                <Panel>
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" IsVisible="{Binding !IsDone}">
+                        <Button Classes="ghost tall" Padding="16,0" Content="Cancel" Command="{Binding CancelCommand}" />
+                        <Button Classes="primary tall" Padding="22,0" Content="Convert" Command="{Binding ConvertCommand}" IsDefault="True" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" IsVisible="{Binding IsDone}">
+                        <Button Classes="ghost tall" Padding="16,0" Content="Close" Command="{Binding CancelCommand}" />
+                        <Button Classes="ghost tall" Padding="16,0" Content="Show in folder" Command="{Binding ShowInFolderCommand}" />
+                        <Button Classes="primary tall" Padding="22,0" Content="Open" Command="{Binding OpenCommand}" />
+                    </StackPanel>
+                </Panel>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

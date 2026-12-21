@@ -1,0 +1,79 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Fetchly.Dialogs.CompleteDialog"
+        xmlns:ctl="using:Fetchly.Controls"
+        mc:Ignorable="d" d:DesignWidth="580" d:DesignHeight="300"
+        x:Class="Fetchly.Dialogs.CompleteDialog.CompleteView"
+        x:DataType="vm:CompleteViewModel"
+        x:CompileBindings="True"
+        Title="Download complete"
+        SizeToContent="WidthAndHeight" CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        WindowDecorations="None"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        Foreground="{DynamicResource Fx.Text}" FontSize="13">
+
+    <Design.DataContext>
+        <vm:CompleteViewModel />
+    </Design.DataContext>
+
+    <Border Width="500" Margin="48" Padding="24,20" PointerPressed="OnCardPressed"
+            CornerRadius="12" BorderThickness="1"
+            BorderBrush="{DynamicResource Fx.Line}" Background="{DynamicResource Fx.Panel}"
+            BoxShadow="0 20 60 0 #59000000">
+        <StackPanel>
+            <!-- Header -->
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,16">
+                <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource Fx.Ok}" Margin="0,0,12,0">
+                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Check}" Thickness="2.6" Foreground="White" Width="16" Height="16" />
+                </Border>
+                <TextBlock Grid.Column="1" Text="Download complete" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="ghost" Width="34" Height="34" Padding="0"
+                        BorderThickness="0" Background="Transparent" Command="{Binding CloseCommand}"
+                        ToolTip.Tip="Close (Esc)" AutomationProperties.Name="Close">
+                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Stop}" Width="16" Height="16" />
+                </Button>
+            </Grid>
+
+            <!-- The file -->
+            <Border Background="{DynamicResource Fx.Raised}" CornerRadius="10" Padding="14,12">
+                <Grid ColumnDefinitions="Auto,*">
+                    <ctl:StrokeIcon Data="{Binding Row.Icon}" Foreground="{Binding Row.Tint}" Width="22" Height="22"
+                                    VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <StackPanel Grid.Column="1" Spacing="3">
+                        <TextBlock Text="{Binding Row.Name}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2"
+                                   TextTrimming="CharacterEllipsis" AutomationProperties.Name="File" />
+                        <TextBlock Text="{Binding Row.BytesText}" Classes="mute" FontSize="12" AutomationProperties.Name="Size" />
+                        <TextBlock Text="{Binding Folder}" Classes="mute" FontSize="12" TextTrimming="PathSegmentEllipsis"
+                                   ToolTip.Tip="{Binding Folder}" AutomationProperties.Name="Folder" />
+                        <TextBlock Text="{Binding Row.VirusText}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Classes="mute">
+                            <TextBlock.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="Row.HasVirusText" />
+                                    <Binding Path="!Row.IsThreat" />
+                                </MultiBinding>
+                            </TextBlock.IsVisible>
+                        </TextBlock>
+                        <TextBlock Text="{Binding Row.VirusText}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource Fx.ErrText}" IsVisible="{Binding Row.IsThreat}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Buttons -->
+            <CheckBox IsChecked="{Binding DontShowAgain}" Content="Don't show this again" FontSize="12" Margin="0,14,0,0" />
+            <Grid Margin="0,12,0,0">
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="ghost tall" Padding="16,0" Content="Close" Command="{Binding CloseCommand}" />
+                    <Button Classes="ghost tall" Padding="16,0" Content="Checksum" Command="{Binding ChecksumCommand}"
+                            ToolTip.Tip="MD5 and SHA checksums of the file, to compare with the download page's" />
+                    <Button Classes="ghost tall" Padding="16,0" Content="Open folder" Command="{Binding OpenFolderCommand}" />
+                    <Button Classes="primary tall" Padding="22,0" Content="Open" Command="{Binding OpenCommand}" IsDefault="True"
+                            IsEnabled="{Binding !Row.BlocksOpening}" />
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>

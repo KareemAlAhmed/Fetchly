@@ -1,0 +1,36 @@
+<UserControl x:Class="Fetchly.Controls.CustomControls.ComboBox"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:behaviors="clr-namespace:Fetchly.Behaviors"
+             mc:Ignorable="d"
+             d:DesignHeight="32" d:DesignWidth="160"
+             x:CompileBindings="False"
+             x:Name="Root">
+ 
+    <!-- Theme="..." needs ThemedComboBoxStyle to be a ControlTheme (TargetType=ComboBox)
+         in your app resources. If it is missing, Avalonia falls back to the Fluent look. -->
+    <ComboBox x:Name="PART_ComboBox"
+              Theme="{DynamicResource ThemedComboBoxStyle}"
+              HorizontalAlignment="Stretch"
+              VerticalAlignment="Stretch"
+              Background="{Binding #Root.Background}"
+              BorderBrush="{Binding #Root.BorderBrush}"
+              CornerRadius="{Binding #Root.CornerRadius}"
+              ItemsSource="{Binding #Root.ItemsSource}"
+              SelectedItem="{Binding #Root.SelectedItem, Mode=TwoWay}"
+              IsEditable="{Binding #Root.IsTextEditable}"
+              Text="{Binding #Root.Text, Mode=TwoWay}"
+              behaviors:NumericTextBoxBehavior.IsNumericOnly="{Binding #Root.IsOnlyNumeric}">
+     <ComboBox.Resources>
+        <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="Transparent" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="Transparent" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="Transparent" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="Transparent" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="Transparent" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundUnfocused" Color="Transparent" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundFocusedPressed" Color="Transparent" />
+    </ComboBox.Resources>
+    </ComboBox>
+</UserControl>

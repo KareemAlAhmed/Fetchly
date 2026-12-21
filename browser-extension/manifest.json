@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Fetchly",
+  "version": "1.0.6",
+  "description": "Finds videos, music and files on the page and downloads them with Fetchly.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw0gJDgh893VhBpYpo+ouZ5L9egjbyc47ZGjEprOxtfBYNs52Q2REGXLuQ5IrII/uePLnmcHf6gSUkbwmOBXsPxazgkD8UWUjEN6VGmLTevdU+3r5MAnQWhRfuAsGTQN36n1qYGdfRXAGwoR8qL052VnXLCYccMXAk+7O60B/mBePaHI51MW86Bfdaf+GAMzQEKDE5ZWyrgsfqr0lWCq//5gqN2I4z8iIhozqJgkbAnKNKkaNK4uMH140BHxSPgOw+HLq6+V9Obu6zrYE1oipEloGdoW2B602rtr2OpglZvarUl0SycrOhi87Eu2y5AtWHgV2I/5IL9IclLO7bu34dQIDAQAB",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Fetchly",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "webRequest",
+    "tabs",
+    "storage",
+    "downloads",
+    "cookies",
+    "scripting",
+    "contextMenus",
+    "alarms",
+    "nativeMessaging"
+  ],
+  "host_permissions": ["<all_urls>"]
+}
