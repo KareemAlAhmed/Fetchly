@@ -38,6 +38,7 @@ type savedJob struct {
 	Later    bool             `json:"later,omitempty"`
 	Replace  string           `json:"replace,omitempty"`
 	Subs     []string         `json:"subs,omitempty"`
+	Queue    string           `json:"queue,omitempty"`
 	Request  download.Request `json:"request"`
 	Conns    int              `json:"conns"`
 	Engine   string           `json:"engine"`
@@ -68,6 +69,7 @@ func (j *job) saved() (savedJob, bool) {
 		Later:    j.later,
 		Replace:  j.replace,
 		Subs:     j.subs,
+		Queue:    j.queue,
 		Request:  j.req, Conns: j.opts.Conns, Engine: j.opts.Engine, PageURL: j.opts.PageURL,
 		PartIdx: j.partIdx, Done: j.fDone + j.done, Total: j.fTotal + j.total,
 	}, true
@@ -123,6 +125,7 @@ func (s *Server) loadJobs() error {
 			later:    sj.Later,
 			replace:  sj.Replace,
 			subs:     sj.Subs,
+			queue:    sj.Queue,
 			req:      sj.Request, parts: sj.Request.Parts,
 			opts:    download.Options{OutDir: sj.OutDir, Conns: sj.Conns, Engine: sj.Engine, PageURL: sj.PageURL},
 			partIdx: sj.PartIdx, fDone: sj.Done, fTotal: sj.Total,
@@ -138,6 +141,9 @@ func (s *Server) loadJobs() error {
 		case statePaused, stateFailed, stateCompleted, stateCancelled:
 		default:
 			continue
+		}
+		if j.queue == mainQueue || (j.queue != "" && !s.queueExists(j.queue)) {
+			j.queue = "" // its queue is gone: the main one
 		}
 		if j.id == "" || j.out == "" {
 			continue

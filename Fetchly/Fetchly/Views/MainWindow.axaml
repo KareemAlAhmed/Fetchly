@@ -285,17 +285,44 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
+
+                        <Grid ColumnDefinitions="*,Auto" Margin="10,18,4,6">
+                            <TextBlock Text="QUEUES" Classes="caption" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="ghost" Width="24" Height="24" Padding="0"
+                                    Command="{Binding NewQueueCommand}"
+                                    ToolTip.Tip="New queue: its own list that downloads a set number at a time, oldest added first"
+                                    AutomationProperties.Name="New queue">
+                                <ctl:StrokeIcon Data="{x:Static ctl:Icons.Plus}" Width="14" Height="14" />
+                            </Button>
+                        </Grid>
+                        <ListBox Classes="nav" ItemsSource="{Binding Queues}"
+                                 SelectedItem="{Binding SelectedQueue}" SelectionMode="Single,Toggle"
+                                 AutomationProperties.Name="Queues">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:QueueItem">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center"
+                                          ToolTip.Tip="{Binding StateText}">
+                                        <Ellipse Width="8" Height="8" Fill="{Binding Dot}" Margin="0,0,10,0"
+                                                 VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Count}" Classes="mute"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                     </StackPanel>
                 </DockPanel>
             </Border>
 
             <!-- Download list -->
-            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
+            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*">
                 <Border BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1" Padding="16,12">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                             <TextBlock Text="{Binding ListTitle}" FontSize="15" FontWeight="SemiBold"
-                                       VerticalAlignment="Center" />
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="260" />
                             <TextBlock Text="{Binding Notice}" IsVisible="{Binding HasNotice}"
                                        Foreground="{DynamicResource Fx.ErrText}" FontSize="12"
                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -305,9 +332,9 @@
                                       ItemsSource="{Binding WhenDoneOptions}" SelectedItem="{Binding WhenDone}"
                                       ToolTip.Tip="What to do once every download has finished. Only this once: it goes back to Do nothing afterwards."
                                       AutomationProperties.Name="When done" />
-                            <ComboBox Classes="pick" VerticalAlignment="Center"
+                            <ComboBox Classes="pick" VerticalAlignment="Center" IsVisible="{Binding IsMainQueueOrNone}"
                                       ItemsSource="{Binding AtOnceOptions}" SelectedItem="{Binding AtOnce}"
-                                      ToolTip.Tip="How many downloads run at the same time. The rest wait in the queue."
+                                      ToolTip.Tip="How many downloads of the main queue run at the same time. The rest wait their turn. Your own queues each have their own number."
                                       AutomationProperties.Name="Downloads at a time" />
                             <Button Classes="ghost" Content="Cancel all" Command="{Binding CancelAllCommand}" />
                             <Button Classes="ghost" Content="Clear finished" Command="{Binding ClearFinishedCommand}" />
@@ -315,7 +342,50 @@
                     </Grid>
                 </Border>
 
-                <Border Grid.Row="1" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1"
+                <!-- The queue picked in the sidebar: its state, Start/Stop, its own limit, edit and delete -->
+                <Border Grid.Row="1" IsVisible="{Binding HasQueueSelected}" Background="{DynamicResource Fx.Panel}"
+                        BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1" Padding="16,8">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding SelectedQueue.Dot}" />
+                            <TextBlock Text="{Binding QueueStateText}" Classes="mute" VerticalAlignment="Center"
+                                       AutomationProperties.Name="Queue state" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                            <Button Classes="primary" Padding="16,0" Command="{Binding StartQueueCommand}"
+                                    IsVisible="{Binding CanStartQueue}"
+                                    ToolTip.Tip="Run this queue: it downloads its own number at a time, oldest added first, and starts the next when one finishes"
+                                    AutomationProperties.Name="Start queue">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Play}" Width="14" Height="14" />
+                                    <TextBlock Text="Start" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="ghost" Padding="16,0" Command="{Binding StopQueueCommand}"
+                                    IsVisible="{Binding CanStopQueue}"
+                                    ToolTip.Tip="Stop this queue: its downloads keep what they have and continue at the next Start"
+                                    AutomationProperties.Name="Stop queue">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <ctl:StrokeIcon Data="{x:Static ctl:Icons.Stop}" Width="14" Height="14" />
+                                    <TextBlock Text="Stop" />
+                                </StackPanel>
+                            </Button>
+                            <ComboBox Classes="pick" VerticalAlignment="Center" IsVisible="{Binding HasCustomQueue}"
+                                      ItemsSource="{Binding AtOnceOptions}" SelectedItem="{Binding QueueAtOnce}"
+                                      ToolTip.Tip="How many of this queue's downloads run at the same time"
+                                      AutomationProperties.Name="Queue downloads at a time" />
+                            <Button Classes="ghost" Content="Rename…" Command="{Binding EditQueueCommand}"
+                                    ToolTip.Tip="Rename this queue" AutomationProperties.Name="Rename queue" />
+                            <Button Classes="ghost" Content="Delete" Command="{Binding DeleteQueueCommand}"
+                                    IsVisible="{Binding HasCustomQueue}"
+                                    ToolTip.Tip="Delete this queue. Its downloads move to the main queue."
+                                    AutomationProperties.Name="Delete queue" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+
+                <Border Grid.Row="2" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1"
                         Padding="16,8">
                     <Grid ColumnDefinitions="*,150,96,80">
                         <TextBlock Text="NAME" Classes="caption" />
@@ -325,7 +395,7 @@
                     </Grid>
                 </Border>
 
-                <ListBox Grid.Row="2" Classes="jobs" ItemsSource="{Binding Rows}"
+                <ListBox Grid.Row="3" Classes="jobs" ItemsSource="{Binding Rows}"
                          SelectedItem="{Binding SelectedRow}" DoubleTapped="OnJobDoubleTapped"
                          AutomationProperties.Name="Downloads">
                     <ListBox.ItemTemplate>
@@ -375,7 +445,7 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <TextBlock Grid.Row="2" Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty}"
+                <TextBlock Grid.Row="3" Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty}"
                            Classes="mute" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"
                            TextAlignment="Center" TextWrapping="Wrap" MaxWidth="320" />
             </Grid>
@@ -391,6 +461,14 @@
                     <DockPanel IsVisible="{Binding HasSelection}">
                         <!-- Actions (bottom) -->
                         <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,16,0,0">
+                            <!-- Its queue: pick another to move it there -->
+                            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding CanChangeRowQueue}">
+                                <TextBlock Text="Queue" Classes="mute" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <ComboBox Grid.Column="1" Classes="pick" HorizontalAlignment="Stretch"
+                                          ItemsSource="{Binding Queues}" SelectedItem="{Binding RowQueue}"
+                                          ToolTip.Tip="Move it to another queue. Waiting downloads join the back of its line."
+                                          AutomationProperties.Name="Queue of this download" />
+                            </Grid>
                             <!-- Its place in the queue, for a download waiting to start -->
                             <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding SelectedRow.IsWaiting}">
                                 <TextBlock Text="{Binding SelectedRow.QueueText}" Classes="mute" FontSize="12"

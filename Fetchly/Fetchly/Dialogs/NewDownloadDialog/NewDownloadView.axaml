@@ -88,7 +88,7 @@
                            AutomationProperties.Name="Scanning" />
             </StackPanel>
 
-            <Grid ColumnDefinitions="Auto,*,Auto,120" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+            <Grid ColumnDefinitions="Auto,*,Auto,120" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                   IsEnabled="{Binding !IsScanning}">
                 <!-- File -->
                 <TextBlock Classes="label" Text="File" />
@@ -215,6 +215,16 @@
                           ItemsSource="{Binding SubtitleChoices}" SelectedItem="{Binding SelectedSubtitle}"
                           ToolTip.Tip="Saved next to the file as an SRT that players pick up by themselves"
                           AutomationProperties.Name="Subtitles" />
+
+                <!-- Add to: the queue it joins (only once the user made a queue) -->
+                <TextBlock Grid.Row="7" Classes="label" Text="Add to" Margin="0,10,14,0" IsVisible="{Binding HasQueues}" />
+                <ComboBox Grid.Row="7" Grid.Column="1" Classes="pick field" Margin="0,10,0,0"
+                          IsVisible="{Binding HasQueues}"
+                          ItemsSource="{Binding Queues}" SelectedItem="{Binding SelectedQueue}"
+                          ToolTip.Tip="The queue it waits in. Each queue runs its own number of downloads at once, oldest added first."
+                          AutomationProperties.Name="Add to queue" />
+                <TextBlock Grid.Row="8" Grid.Column="1" Text="{Binding QueueHint}" Classes="mute" FontSize="12"
+                           Margin="2,6,0,0" TextWrapping="Wrap" IsVisible="{Binding HasQueueHint}" />
             </Grid>
 
             <!-- Problems -->

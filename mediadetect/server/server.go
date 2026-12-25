@@ -80,6 +80,8 @@ type Server struct {
 	persistMu sync.Mutex // one jobs.json write at a time
 	schedMu   sync.Mutex // guards maxActive; one scheduling pass at a time
 	maxActive int
+	queues    []queueInfo // the user's queues, in the order made (queues.go); guarded by schedMu
+	mainName  string      // the main queue's name
 
 	shutdownOnce  sync.Once
 	shutdownCh    chan struct{}
@@ -141,6 +143,11 @@ func New(cfg Config) (*Server, error) {
 		} else {
 			s.logf("activity log: %v", err)
 		}
+	}
+	if err := s.loadQueues(); err != nil {
+		s.logf("saved queues unreadable, starting with the main one: %v", err)
+		p := filepath.Join(cfg.StateDir, queuesFile)
+		os.Rename(p, p+".bad")
 	}
 	if err := s.loadJobs(); err != nil {
 		// A damaged list must not keep the engine from starting: set it aside.
@@ -259,6 +266,13 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /v1/events", s.handleEvents)
 	mux.HandleFunc("POST /v1/queue/start", s.handleQueueStart)
 	mux.HandleFunc("POST /v1/queue/stop", s.handleQueueStop)
+	mux.HandleFunc("GET /v1/queues", s.handleQueueList)
+	mux.HandleFunc("POST /v1/queues", s.handleQueueCreate)
+	mux.HandleFunc("PATCH /v1/queues/{qid}", s.handleQueueUpdate)
+	mux.HandleFunc("POST /v1/queues/{qid}/start", s.handleQueueRun)
+	mux.HandleFunc("POST /v1/queues/{qid}/stop", s.handleQueueRun)
+	mux.HandleFunc("DELETE /v1/queues/{qid}", s.handleQueueDelete)
+	mux.HandleFunc("POST /v1/downloads/{id}/queue", s.handleDownloadToQueue)
 	mux.HandleFunc("POST /v1/shutdown", s.handleShutdown)
 	mux.HandleFunc("POST /v1/browser/{id}/scan", s.handleBrowserScan)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

@@ -7,7 +7,9 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\fetchly.ico</ApplicationIcon>
     <!-- The version shown in Settings, the file's properties and the installer (installer\Fetchly.iss reads it from the exe). -->
-    <Version>1.0.34</Version>
+    <Version>1.0.35</Version>
+    <!-- No "+commit" after the version (git adds it since the project is a repo): the update builder and feed compare plain versions. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Fetchly</Product>
     <Company>Fetchly</Company>
     <Copyright>Copyright © 2026</Copyright>

@@ -34,6 +34,8 @@ namespace Fetchly.Models
         [JsonPropertyName("later")] public bool Later { get; set; }
         /// <summary>Set while it waits to start (queued, or later): the earliest starts first. POST .../move changes it.</summary>
         [JsonPropertyName("queued_at")] public DateTimeOffset? QueuedAt { get; set; }
+        /// <summary>The queue it belongs to ("main" for the built-in one).</summary>
+        [JsonPropertyName("queue")] public string Queue { get; set; } = QueueInfo.MainId;
         [JsonPropertyName("role")] public string? Role { get; set; }
         [JsonPropertyName("part")] public int Part { get; set; }
         [JsonPropertyName("parts")] public int Parts { get; set; }

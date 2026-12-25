@@ -388,3 +388,24 @@ func TestBrowserLoginGoesWithThePage(t *testing.T) {
 		t.Fatalf("with logins off the scan got cookies %+v", c)
 	}
 }
+
+// Names arrive %-escaped from links and from many servers' Content-Disposition ("My%20Song.mp3"):
+// they are shown and saved with their spaces. An escaped slash never makes a path.
+func TestBaseNameDecodesEscapes(t *testing.T) {
+	for in, want := range map[string]string{
+		"My%20Song.mp3":                 "My Song.mp3",
+		`C:\Users\me\Downloads\a b.zip`: "a b.zip",
+		"R%C3%A9sum%C3%A9%202026.pdf":   "Résumé 2026.pdf",
+		"100%.txt":                      "100%.txt", // not an escape: kept as it is
+		"..%2F..%2Fevil.exe":            "evil.exe",
+		"%FF%FE.bin":                    "%FF%FE.bin", // not UTF-8: kept
+		"..":                            "",
+	} {
+		if got := baseName(in); got != want {
+			t.Errorf("baseName(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if got := dispositionName(`attachment; filename="Holiday%20Video%202026.mp4"`); got != "Holiday Video 2026.mp4" {
+		t.Errorf("Content-Disposition name: %q", got)
+	}
+}

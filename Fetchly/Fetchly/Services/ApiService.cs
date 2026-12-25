@@ -133,9 +133,9 @@ namespace Fetchly.Service
         /// <summary>POST /v1/downloads with everything the New download dialog chose. name null = the engine's;
         /// paused = add it without starting ("Download later").</summary>
         /// onExists: "rename", "overwrite" or "ask" (a taken name is refused with 409 file_exists, see <see cref="IsFileExists"/>).
-        public async Task<DownloadJobInfo> StartDownloadAsync(string scanId, string select, string? name, string outDir, int conns, bool paused, CancellationToken ct = default, string onExists = "rename", IReadOnlyList<string>? subs = null)
+        public async Task<DownloadJobInfo> StartDownloadAsync(string scanId, string select, string? name, string outDir, int conns, bool paused, CancellationToken ct = default, string onExists = "rename", IReadOnlyList<string>? subs = null, string? queue = null)
         {
-            var text = await SendToCoreAsync(HttpMethod.Post, "/v1/downloads", new { scan_id = scanId, select, name = name ?? "", out_dir = outDir, conns, paused, on_exists = onExists, subs = subs ?? Array.Empty<string>() }, ct);
+            var text = await SendToCoreAsync(HttpMethod.Post, "/v1/downloads", new { scan_id = scanId, select, name = name ?? "", out_dir = outDir, conns, paused, on_exists = onExists, subs = subs ?? Array.Empty<string>(), queue = queue ?? "" }, ct);
             return JsonSerializer.Deserialize<DownloadJobInfo>(text, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
                    ?? throw new ApiException(202, "Empty response from the download service.");
         }
@@ -204,6 +204,37 @@ namespace Fetchly.Service
         /// <summary>POST /v1/queue/stop: pauses what runs or waits, for the next scheduled start; returns how many.</summary>
         public async Task<int> StopQueueAsync(CancellationToken ct = default)
             => CountOf(await SendToCoreAsync(HttpMethod.Post, "/v1/queue/stop", null, ct), "stopped");
+
+        // ---------- queues ----------
+
+        private static readonly JsonSerializerOptions QueueJson = new() { PropertyNameCaseInsensitive = true };
+
+        private static QueueInfo QueueOf(string json)
+            => JsonSerializer.Deserialize<QueueInfo>(json, QueueJson) ?? throw new ApiException(200, "Empty response from the download service.");
+
+        /// <summary>POST /v1/queues: a new queue, stopped, running max downloads at once when started.</summary>
+        public async Task<QueueInfo> CreateQueueAsync(string name, int max, CancellationToken ct = default)
+            => QueueOf(await SendToCoreAsync(HttpMethod.Post, "/v1/queues", new { name, max }, ct));
+
+        /// <summary>PATCH /v1/queues/{id}: a new name.</summary>
+        public async Task<QueueInfo> RenameQueueAsync(string id, string name, CancellationToken ct = default)
+            => QueueOf(await SendToCoreAsync(HttpMethod.Patch, $"/v1/queues/{Uri.EscapeDataString(id)}", new { name }, ct));
+
+        /// <summary>PATCH /v1/queues/{id}: how many run at once (not for the main queue: that is the overall setting).</summary>
+        public async Task<QueueInfo> SetQueueMaxAsync(string id, int max, CancellationToken ct = default)
+            => QueueOf(await SendToCoreAsync(HttpMethod.Patch, $"/v1/queues/{Uri.EscapeDataString(id)}", new { max }, ct));
+
+        /// <summary>POST /v1/queues/{id}/start or /stop. Stopping sends its running downloads back to the front of its line.</summary>
+        public async Task<QueueInfo> RunQueueAsync(string id, bool run, CancellationToken ct = default)
+            => QueueOf(await SendToCoreAsync(HttpMethod.Post, $"/v1/queues/{Uri.EscapeDataString(id)}/{(run ? "start" : "stop")}", null, ct));
+
+        /// <summary>DELETE /v1/queues/{id}: its downloads move to the main queue.</summary>
+        public Task DeleteQueueAsync(string id, CancellationToken ct = default)
+            => SendToCoreAsync(HttpMethod.Delete, $"/v1/queues/{Uri.EscapeDataString(id)}", null, ct);
+
+        /// <summary>POST /v1/downloads/{id}/queue: moves a download to another queue (waiting ones join the back of its line).</summary>
+        public Task MoveToQueueAsync(string id, string queue, CancellationToken ct = default)
+            => SendToCoreAsync(HttpMethod.Post, $"/v1/downloads/{Uri.EscapeDataString(id)}/queue", new { queue }, ct);
 
         private static int CountOf(string json, string key)
         {

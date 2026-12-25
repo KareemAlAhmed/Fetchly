@@ -44,7 +44,7 @@ type settingsPut struct {
 	MaxActive     *int    `json:"max_active"`
 	SpeedLimit    *int64  `json:"speed_limit"`
 	BrowserLogins *bool   `json:"browser_logins"`
-	Proxy         *string `json:"proxy"` // "" = none; see detect.ParseProxy
+	Proxy         *string `json:"proxy"`   // "" = none; see detect.ParseProxy
 	Pairing       *string `json:"pairing"` // the browser pairing code; "" = unpaired (see bridge.go)
 }
 
@@ -354,6 +354,8 @@ type downloadRequest struct {
 	// Subs: subtitle languages to save next to the file (keys from the scan's "subtitles"),
 	// as "Name.en.srt". Fetched while the file downloads.
 	Subs []string `json:"subs"`
+	// Queue: the queue it joins (GET /v1/queues); empty = the main one.
+	Queue string `json:"queue"`
 }
 
 // checkOutDir validates a client-supplied folder. It must be absolute, must not
@@ -375,6 +377,13 @@ func (s *Server) handleDownloadCreate(w http.ResponseWriter, r *http.Request) {
 	if e := decode(w, r, &req); e != nil {
 		writeErr(w, e)
 		return
+	}
+	if !s.queueExists(req.Queue) {
+		writeErr(w, newErr(http.StatusBadRequest, "queue_not_found", "no such queue"))
+		return
+	}
+	if req.Queue == mainQueue {
+		req.Queue = ""
 	}
 	var sc *scan
 	if req.ScanID == "" && req.URL != "" {
@@ -473,7 +482,7 @@ func (s *Server) handleDownloadCreate(w http.ResponseWriter, r *http.Request) {
 	j := &job{
 		id: randID(8), kind: string(creq.Kind), source: creq.Source, outDir: outDir, notes: notes,
 		name: filepath.Base(out), parts: creq.Parts, created: time.Now(),
-		req: creq, out: out, replace: replace, subs: req.Subs,
+		req: creq, out: out, replace: replace, subs: req.Subs, queue: req.Queue,
 		opts: download.Options{OutDir: outDir, Conns: conns, Engine: engine, PageURL: sc.pageURL},
 	}
 	s.jobs.add(j)
@@ -676,7 +685,7 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 		return true
 	}
 	snapshot := func() bool {
-		b, _ := json.Marshal(map[string]any{"downloads": s.jobs.views()})
+		b, _ := json.Marshal(map[string]any{"downloads": s.jobs.views(), "queues": s.queueViews()})
 		return send("snapshot", b)
 	}
 	if !snapshot() {

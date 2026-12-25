@@ -105,6 +105,25 @@ public partial class JobRowViewModel : ObservableObject
         OnPropertyChanged(nameof(IsWaiting));
     }
 
+    /// <summary>The queue it belongs to ("main" for the built-in one).</summary>
+    public string QueueId => string.IsNullOrEmpty(Job.Queue) ? QueueInfo.MainId : Job.Queue;
+
+    private bool _queueStopped;
+
+    /// <summary>Its queue is stopped: a waiting row says it waits for the queue to start, not for a slot.</summary>
+    public void SetQueueStopped(bool stopped)
+    {
+        if (_queueStopped == stopped) return;
+        _queueStopped = stopped;
+        if (IsQueued) SubText = QueuedText(Job);
+    }
+
+    private string QueuedText(DownloadJobInfo j)
+    {
+        var why = _queueStopped ? "Waiting for its queue to start" : "Waiting for a free slot";
+        return j.OverallDone > 0 ? $"{why} · {BytesText}" : why;
+    }
+
     [ObservableProperty] public partial double Percent { get; set; }
     [ObservableProperty] public partial bool IsIndeterminate { get; set; }
     [ObservableProperty] public partial string PercentText { get; set; } = "";
@@ -132,7 +151,7 @@ public partial class JobRowViewModel : ObservableObject
     public bool Update(DownloadJobInfo j)
     {
         bool stateChanged = j.State != State;
-        bool placeChanged = j.QueuedAt != Job.QueuedAt || j.Later != Job.Later;
+        bool placeChanged = j.QueuedAt != Job.QueuedAt || j.Later != Job.Later || j.Queue != Job.Queue;
         bool stepsChanged = stateChanged || j.Part != Job.Part || j.Parts != Job.Parts || j.Role != Job.Role;
         Job = j;
 
@@ -193,7 +212,7 @@ public partial class JobRowViewModel : ObservableObject
             "failed" => ErrorText,
             "cancelled" => "Cancelled",
             "paused" => string.IsNullOrEmpty(j.Message) ? $"Paused · {BytesText}" : $"{j.Message} · {BytesText}",
-            "queued" => j.OverallDone > 0 ? $"Waiting for a free slot · {BytesText}" : "Waiting for a free slot",
+            "queued" => QueuedText(j),
             _ => j.Message ?? "",
         };
 

@@ -28,7 +28,7 @@ namespace Fetchly.Dialogs.NewDownloadDialog
         IReadOnlyList<Models.ScanSubtitle>? Subtitles = null);
 
     /// <summary>What New download asks the engine to do.</summary>
-    public sealed record NewDownloadStart(string ScanId, string Select, string Name, string Folder, int Conns, bool Later, IReadOnlyList<string>? Subs = null);
+    public sealed record NewDownloadStart(string ScanId, string Select, string Name, string Folder, int Conns, bool Later, IReadOnlyList<string>? Subs = null, string? Queue = null);
 
     /// <summary>A choice in the Subtitles list: none, or one language.</summary>
     public sealed record SubtitleChoice(string? Lang, string Label)
@@ -80,6 +80,8 @@ namespace Fetchly.Dialogs.NewDownloadDialog
             Categories = new ObservableCollection<CategoryChoice>(Settings.Categories.Load().Select(c => new CategoryChoice(c)));
             RecentFolders = AppSettings.LoadRecentFolders();
             Segments = AppSettings.LoadConnections();
+            Queues = QueueChoices.List();
+            SelectedQueue = QueueChoices.PreferredIn(Queues);
 
             _quiet = true;
             FileName = args.Title;
@@ -315,6 +317,19 @@ namespace Fetchly.Dialogs.NewDownloadDialog
         [ObservableProperty]
         public partial int Segments { get; set; }
 
+        // ---------- queue ----------
+
+        /// <summary>The queues it can join: the main one, then the user's.</summary>
+        public IReadOnlyList<QueueChoice> Queues { get; }
+        public bool HasQueues => Queues.Count > 1;
+
+        [ObservableProperty, NotifyPropertyChangedFor(nameof(QueueHint), nameof(HasQueueHint))]
+        public partial QueueChoice? SelectedQueue { get; set; }
+
+        /// <summary>Said under the picker when the queue chosen is stopped.</summary>
+        public string QueueHint => SelectedQueue is { Running: false } ? "This queue is stopped: the download waits until you start the queue." : "";
+        public bool HasQueueHint => QueueHint.Length > 0;
+
         // ---------- the plan: name, kind and size for the chosen quality ----------
 
         private async Task RefreshPlanAsync()
@@ -412,7 +427,7 @@ namespace Fetchly.Dialogs.NewDownloadDialog
                 var name = FileName.Trim();
                 var sub = HasSubtitles ? SelectedSubtitle : null;
                 await _start(new NewDownloadStart(_args.ScanId, SelectedQuality!.N.ToString(CultureInfo.InvariantCulture),
-                    name, folder, Segments, later, sub?.Lang is { } lang ? new[] { lang } : null));
+                    name, folder, Segments, later, sub?.Lang is { } lang ? new[] { lang } : null, SelectedQueue?.Id));
                 AppSettings.AddRecentFolder(folder);
                 if (sub != null) AppSettings.SaveSubtitleLang(sub.Base);   // None is remembered too
                 Closed?.Invoke(true);

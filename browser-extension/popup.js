@@ -26,17 +26,74 @@ function toast(text, error = false) {
   toastTimer = setTimeout(() => { t.hidden = true; }, error ? 5000 : 2500);
 }
 
-// A name worth showing: the file's own, unless it says nothing ("videoplayback", "index.m3u8").
-function label(it, pageTitle) {
+// ---------- names: the same rule as the engine's (mediadetect/detect/names.go) ----------
+// A file whose own name tells a person nothing (a generic word, a number, an id such as
+// "a8f7d9e2b1.mp4" or "dQw4w9WgXcQ") is named after its page, as Fetchly's dialog will name it.
+
+const GENERIC = new Set(("videoplayback index master playlist manifest video audio media chunklist stream file download play " +
+  "embed source output default hls dash init main original untitled mp4 m3u8 mpd webm segment seg frag fragment track clip movie " +
+  "high low medium hd sd uhd auto get watch player content data blob temp tmp").split(" "));
+
+function isHexish(run) { return run.length >= 5 && /^[a-f]+$/i.test(run); }
+
+function meaningfulToken(tok) {
+  const letters = (tok.match(/\p{L}/gu) || []).length;
+  const digits = (tok.match(/\p{N}/gu) || []).length;
+  if (letters === 0 || GENERIC.has(tok.toLowerCase())) return false;
+  if (digits > 0 && [...tok].length >= 8) return false; // "a8f7d9e2b1"
+  for (const run of tok.split(/[^\p{L}]+/u)) {
+    const rs = [...run];
+    if (rs.length < 3 || GENERIC.has(run.toLowerCase())) continue;
+    const lower = /\p{Ll}/u.test(run);
+    const upperAfterFirst = rs.slice(1).some((r) => /\p{Lu}/u.test(r));
+    if (!(upperAfterFirst && lower) && !isHexish(run)) return true; // "clip", "Clip", "CLIP"; not "fLmQ"
+  }
+  return false;
+}
+
+function meaninglessName(name) {
+  name = (name || "").trim();
+  const dot = name.lastIndexOf(".");
+  if (dot > 0 && name.length - dot <= 5 && !name.slice(dot).includes(" ")) name = name.slice(0, dot);
+  return !name.split(/[^\p{L}\p{N}]+/u).some(meaningfulToken);
+}
+
+// The site's name in a host: "player.vimeo.com" -> "vimeo", "www.bbc.co.uk" -> "bbc".
+function siteLabel(host) {
+  const parts = (host || "").toLowerCase().split(".");
+  if (parts.length < 2) return "";
+  let i = parts.length - 2;
+  if (i > 0 && parts[i].length <= 3 && parts.at(-1).length === 2 && ["co", "com", "org", "net", "gov", "ac", "edu", "ne", "or"].includes(parts[i])) i--;
+  return parts[i].length < 3 ? "" : parts[i];
+}
+
+// "My clip - Vimeo" -> "My clip" on vimeo.com.
+function dropSiteName(title, pageUrl) {
+  let site = "";
+  try { site = siteLabel(new URL(pageUrl).hostname); } catch { /* no page address */ }
+  let t = (title || "").replace(/\s+/g, " ").trim();
+  if (!site) return t;
+  for (;;) {
+    const seps = [...t.matchAll(/\s+(?:\||-|–|—|::|·)\s+/g)];
+    if (!seps.length) return t;
+    const last = seps.at(-1);
+    const tail = t.slice(last.index + last[0].length);
+    if (last.index === 0 || tail.length > 40 || !tail.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").includes(site)) return t;
+    t = t.slice(0, last.index).trim();
+  }
+}
+
+// A name worth showing: the file's own, unless it says nothing; then the page's title.
+function label(it, pageTitle, pageUrl) {
   if (it.kind === "page") return it.filename; // the video page itself (YouTube): its title
   const f = (it.filename || "").trim();
-  const generic = !f || /^(videoplayback|index|master|playlist|manifest|video|audio|media|chunklist)(\.\w+)?$/i.test(f) || !/\.\w{2,4}$/.test(f);
-  return generic ? (pageTitle || f || it.url) : f;
+  if (!meaninglessName(f)) return f;
+  return dropSiteName(pageTitle, pageUrl) || f || it.url;
 }
 
 const DOWNLOAD_ICON = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg>';
 
-function render(state, pageTitle) {
+function render(state, pageTitle, pageUrl) {
   const list = $("list");
   list.textContent = "";
   for (const it of state.items) {
@@ -50,7 +107,7 @@ function render(state, pageTitle) {
         <div class="meta"><span class="badge"></span><span class="size"></span></div>
       </div>
       <button class="get" type="button" title="Download with Fetchly">${DOWNLOAD_ICON}</button>`;
-    li.querySelector(".name").textContent = label(it, pageTitle);
+    li.querySelector(".name").textContent = label(it, pageTitle, pageUrl);
     li.querySelector(".name").title = it.url;
     li.querySelector(".badge").textContent = it.format;
     li.querySelector(".size").textContent = size(it.size);
@@ -100,7 +157,7 @@ async function refresh() {
   if (!tab) return;
   tabId = tab.id;
   const r = await ask({ op: "state" });
-  if (r.ok) render(r, tab.title);
+  if (r.ok) render(r, tab.title, tab.url);
 }
 
 $("more").addEventListener("click", async () => {

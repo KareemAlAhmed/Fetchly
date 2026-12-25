@@ -97,11 +97,18 @@ public partial class MainViewModel : ViewModelBase
     public bool HasSelection => SelectedRow != null;
     public bool HasNoSelection => SelectedRow == null;
 
-    public string ListTitle =>
-        SelectedKind != null && SelectedStatus is { Key: not "all" } ? $"{SelectedStatus.Label} · {SelectedKind.Label}"
-        : SelectedKind != null ? SelectedKind.Label
-        : SelectedStatus is { Key: not "all" } ? SelectedStatus.Label
-        : "All downloads";
+    public string ListTitle
+    {
+        get
+        {
+            var filters = SelectedKind != null && SelectedStatus is { Key: not "all" } ? $"{SelectedStatus.Label} · {SelectedKind.Label}"
+                : SelectedKind != null ? SelectedKind.Label
+                : SelectedStatus is { Key: not "all" } ? SelectedStatus.Label
+                : "";
+            if (SelectedQueue != null) return filters.Length > 0 ? $"{SelectedQueue.Name} · {filters}" : SelectedQueue.Name;
+            return filters.Length > 0 ? filters : "All downloads";
+        }
+    }
 
     [ObservableProperty] public partial bool IsEmpty { get; set; } = true;
     [ObservableProperty] public partial string EmptyText { get; set; } = "";
@@ -355,6 +362,7 @@ public partial class MainViewModel : ViewModelBase
         downloads.BrowserRequest += OnBrowserRequest;
         foreach (var job in downloads.Jobs.OrderBy(j => j.LastTry))
             Upsert(job);
+        AttachQueues(downloads);
         Refresh();
 
         _clipboard = new ClipboardWatcher(() => MainWindow()?.Clipboard) { Enabled = AppSettings.LoadWatchClipboard() };
@@ -505,18 +513,21 @@ public partial class MainViewModel : ViewModelBase
     /// removes), so the selection and scroll position survive.</summary>
     private void Refresh()
     {
-        // Places in the queue: the waiting downloads in the order they will start.
-        var waiting = _byId.Values.Where(r => r.IsWaiting).OrderBy(r => r.QueuedAt).ToList();
-        foreach (var r in _byId.Values) if (!r.IsWaiting && r.QueuePos != 0) r.SetQueuePlace(0, 0);
-        for (int i = 0; i < waiting.Count; i++) waiting[i].SetQueuePlace(i + 1, waiting.Count);
+        // Places in each queue: its waiting downloads in the order they will start.
+        RefreshQueuePlaces();
 
         foreach (var f in StatusFilters) f.Count = _byId.Values.Count(f.Match);
         foreach (var f in KindFilters) f.Count = _byId.Values.Count(f.Match);
 
         var status = SelectedStatus ?? StatusFilters[0];
+        var queue = SelectedQueue;
+        var queueIndex = Queues.Select((q, i) => (q.Id, i)).ToDictionary(x => x.Id, x => x.i);
         var wanted = _byId.Values
-            .Where(r => status.Match(r) && (SelectedKind == null || SelectedKind.Match(r)))
-            .OrderBy(r => status.Key == "queued" ? r.QueuePos : 0)   // the queue: next to start first
+            .Where(r => status.Match(r) && (SelectedKind == null || SelectedKind.Match(r)) && (queue == null || r.QueueId == queue.Id))
+            // A queue shows as its line: running first, then the waiting ones in start order, then the rest.
+            .OrderBy(r => queue == null ? 0 : r.IsRunning ? 0 : r.IsWaiting ? 1 : 2)
+            .ThenBy(r => status.Key == "queued" && queue == null ? queueIndex.GetValueOrDefault(r.QueueId) : 0)
+            .ThenBy(r => status.Key == "queued" || queue != null ? r.QueuePos : 0)   // the queue: next to start first
             .ThenByDescending(r => r.LastTry)
             .ThenByDescending(r => r.Order)
             .ToList();
@@ -747,13 +758,14 @@ public partial class MainViewModel : ViewModelBase
         var api = _api;
         var downloads = _downloads;
         var categories = Settings.Categories.Load();
+        var target = TargetQueue();   // the queue picked in the sidebar when the batch opened
         var vm = new Dialogs.BatchDialog.BatchViewModel(async (url, later, ct) =>
         {
             var scan = await api.ScanLinkAsync(url, ct);
             var item = scan.Items?.FirstOrDefault(i => i.Kind == "video") ?? scan.Items?.FirstOrDefault(i => i.Kind == "audio") ?? scan.Items?.FirstOrDefault();
             if (item == null) throw new InvalidOperationException("Nothing to download was found there.");
             var folder = Settings.Categories.ForFile(categories, item.Kind, item.Variants?.FirstOrDefault()?.Format).FolderPath;
-            var job = await api.StartDownloadAsync(scan.ScanId, "best", null, folder, AppSettings.LoadConnections(), later, ct, ManyOnExists());
+            var job = await api.StartDownloadAsync(scan.ScanId, "best", null, folder, AppSettings.LoadConnections(), later, ct, ManyOnExists(), queue: target);
             downloads.Track(job);
             Started(job, later, showWindow: false);   // a window per file would bury the screen
         }, pasted);
@@ -798,7 +810,7 @@ public partial class MainViewModel : ViewModelBase
             },
             start: async (scanId, select, folder, later) =>
             {
-                var job = await api.StartDownloadAsync(scanId, select, null, folder, AppSettings.LoadConnections(), later, default, ManyOnExists());
+                var job = await api.StartDownloadAsync(scanId, select, null, folder, AppSettings.LoadConnections(), later, default, ManyOnExists(), queue: TargetQueue());
                 downloads.Track(job);   // shows in the list at once
                 Started(job, later, showWindow: false);   // "Download all": no window per file
                 return job;
@@ -817,7 +829,7 @@ public partial class MainViewModel : ViewModelBase
 
         // A link: New download opens at once and shows the scan going on. One file fills it in;
         // several hand over to the list, already filled; nothing found is said in the dialog.
-        var title = !string.IsNullOrWhiteSpace(fromBrowser?.Title) ? fromBrowser!.Title! : url;
+        var title = !string.IsNullOrWhiteSpace(fromBrowser?.Title) ? fromBrowser!.Title! : NameInLink(url);
         var nd = NewDownloadViewModel.Scanning(title, url, PlanFn(), StartFn());
         var shown = RunNewDownload(owner, nd);
         var listNeeded = false;
@@ -836,6 +848,16 @@ public partial class MainViewModel : ViewModelBase
         else if (!started) vm.CancelScan();   // closed while scanning: stop the scan
     }
 
+    /// <summary>The name shown while a link is scanned: the file name in it, decoded ("My%20Song.mp3" is
+    /// "My Song.mp3"), or the link itself when it has none.</summary>
+    private static string NameInLink(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u)) return url;
+        var last = u.Segments.LastOrDefault()?.Trim('/') ?? "";
+        if (last.Length == 0) return url;
+        try { return Uri.UnescapeDataString(last); } catch (Exception) { return last; }
+    }
+
     private Func<string, string, System.Threading.CancellationToken, Task<PlanResponse>> PlanFn()
     {
         var api = _api!;
@@ -850,7 +872,7 @@ public partial class MainViewModel : ViewModelBase
         {
             var mode = AppSettings.LoadOnExists();
             DownloadJobInfo job;
-            try { job = await api.StartDownloadAsync(s.ScanId, s.Select, s.Name, s.Folder, s.Conns, s.Later, default, mode, s.Subs); }
+            try { job = await api.StartDownloadAsync(s.ScanId, s.Select, s.Name, s.Folder, s.Conns, s.Later, default, mode, s.Subs, s.Queue); }
             catch (Exception ex) when (mode == "ask" && ApiService.IsFileExists(ex))
             {
                 var (file, folder) = TakenName(ex, s.Name, s.Folder);
@@ -858,7 +880,7 @@ public partial class MainViewModel : ViewModelBase
                 var choice = owner == null ? "rename" : await Dialogs.FileExistsDialog.FileExistsView.AskAsync(owner, file, folder);
                 if (choice == null) throw new OperationCanceledException();
                 using var asked = ApiService.Because("'File already there' answered: " + choice);
-                job = await api.StartDownloadAsync(s.ScanId, s.Select, s.Name, s.Folder, s.Conns, s.Later, default, choice, s.Subs);
+                job = await api.StartDownloadAsync(s.ScanId, s.Select, s.Name, s.Folder, s.Conns, s.Later, default, choice, s.Subs, s.Queue);
             }
             downloads.Track(job);
             Started(job, s.Later, showWindow: true);

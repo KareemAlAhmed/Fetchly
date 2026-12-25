@@ -108,7 +108,10 @@ function fileNameFrom(headers, url) {
   let m = /filename\*\s*=\s*[^']*''([^;]+)/i.exec(cd);
   if (m) { try { return decodeURIComponent(m[1].trim()); } catch { /* fall through */ } }
   m = /filename\s*=\s*"?([^";]+)"?/i.exec(cd);
-  if (m) return m[1].trim();
+  if (m) {
+    // Many servers %-escape the plain name too ("My%20Song.mp3"): shown with its spaces.
+    try { return decodeURIComponent(m[1].trim()); } catch { return m[1].trim(); }
+  }
   const last = pathOf(url).split("/").pop() || "";
   try { return decodeURIComponent(last); } catch { return last; }
 }
@@ -428,10 +431,38 @@ async function fetchlyUp() {
   return starting;
 }
 
-// kept notes the last download the browser kept (for the popup).
+// ---- the browser's own download bubble ----
+// The browser opens its download bubble the moment a download starts, before the extension
+// has taken it: the user saw the browser's download first and Fetchly's dialog only after.
+// So while downloads go to Fetchly, the browser's download UI is off. It comes back while
+// the browser runs a download it kept (made by the page, refused by the server, Fetchly not
+// there), so that one can be seen, and goes again a little after the last such one ends.
+const keptRunning = new Set(); // ids of downloads the browser kept that are still running
+
+async function applyBrowserUi() {
+  const on = !(await monitoring()) || keptRunning.size > 0;
+  try { await chrome.downloads.setUiOptions({ enabled: on }); } catch { /* not supported: the bubble shows */ }
+}
+applyBrowserUi();
+
+chrome.downloads.onCreated.addListener((item) => {
+  // As early as possible, before the bubble has drawn.
+  if (keptRunning.size === 0 && item.byExtensionId !== chrome.runtime.id) applyBrowserUi();
+});
+
+chrome.downloads.onChanged.addListener((d) => {
+  if (!keptRunning.has(d.id) || !d.state || d.state.current === "in_progress") return;
+  keptRunning.delete(d.id);
+  setTimeout(applyBrowserUi, 8000); // the user sees it finish first
+});
+
+// kept notes the last download the browser kept (for the popup), and shows the browser's
+// download UI for it.
 async function kept(item, why) {
   const name = (item.filename || "").split(/[\\/]/).pop() || pathOf(item.finalUrl || item.url).split("/").pop() || "a download";
   console.warn(`Fetchly: the browser keeps ${name}: ${why}`);
+  keptRunning.add(item.id);
+  await applyBrowserUi();
   await chrome.storage.session.set({ lastKept: { name, why, at: Date.now() } });
 }
 
@@ -717,7 +748,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       case "page": await sendPage(msg.tabId); return {};
       case "links": return { count: await grabLinks(msg.tabId) };
       case "clear": await clearTab(msg.tabId); return {};
-      case "monitor": await chrome.storage.local.set({ monitor: !!msg.on }); return {};
+      case "monitor": await chrome.storage.local.set({ monitor: !!msg.on }); await applyBrowserUi(); return {};
       case "start": await fetchlyUp(); return {};
       case "pairState": return await pairState();
       case "pair": return await pair(msg.code);

@@ -1,4 +1,4 @@
-﻿using Fetchly.Models;
+using Fetchly.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -40,6 +40,17 @@ namespace Fetchly.Services
         /// <summary>The browser extension handed something over (a file, a page, links, a download).
         /// Scan it with <see cref="ApiService.ScanBrowserAsync"/>. Raised on the UI thread.</summary>
         public event Action<BrowserHandoff>? BrowserRequest;
+
+        /// <summary>The queue list changed (one made, renamed, started, stopped, deleted). Raised on the UI thread.</summary>
+        public event Action<IReadOnlyList<QueueInfo>>? QueuesChanged;
+
+        private List<QueueInfo> _queues = new();
+
+        /// <summary>The latest known queues, the main one first.</summary>
+        public IReadOnlyList<QueueInfo> Queues
+        {
+            get { lock (_lock) return _queues.ToList(); }
+        }
 
         /// <summary>True while the event stream is connected.</summary>
         public bool IsConnected { get; private set; }
@@ -131,6 +142,11 @@ namespace Fetchly.Services
                     case "snapshot":
                         var snap = JsonSerializer.Deserialize<SnapshotDto>(ev.Data, Json);
                         ApplySnapshot(snap?.Downloads ?? new List<DownloadJobInfo>());
+                        if (snap?.Queues != null) ApplyQueues(snap.Queues);
+                        break;
+                    case "queues":
+                        var qs = JsonSerializer.Deserialize<SnapshotDto>(ev.Data, Json);
+                        if (qs?.Queues != null) ApplyQueues(qs.Queues);
                         break;
                     case "job":
                     case "progress":
@@ -185,6 +201,12 @@ namespace Fetchly.Services
             }
         }
 
+        private void ApplyQueues(List<QueueInfo> queues)
+        {
+            lock (_lock) _queues = queues;
+            _post(() => QueuesChanged?.Invoke(queues));
+        }
+
         private void Remove(string id)
         {
             bool had;
@@ -195,6 +217,7 @@ namespace Fetchly.Services
         private sealed class SnapshotDto
         {
             [JsonPropertyName("downloads")] public List<DownloadJobInfo>? Downloads { get; set; }
+            [JsonPropertyName("queues")] public List<QueueInfo>? Queues { get; set; }
         }
 
         private sealed class RemovedDto

@@ -7,9 +7,11 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"mediadetect/detect"
 )
@@ -297,9 +299,17 @@ func (s *Server) ServeBrowser(ctx context.Context, ln net.Listener) error {
 	return nil
 }
 
-// baseName is the last part of a file name the browser gave ("" for none).
+// baseName is the last part of a file name the browser or a server gave ("" for none),
+// with %-escapes decoded: "My%20Song.mp3" (as many servers write it in Content-Disposition,
+// and as it sits in a link) is "My Song.mp3".
 func baseName(name string) string {
 	name = strings.TrimSpace(name)
+	if strings.Contains(name, "%") {
+		if s, err := url.PathUnescape(name); err == nil && utf8.ValidString(s) {
+			name = strings.TrimSpace(s)
+		}
+	}
+	// After decoding: an escaped "/" (%2F) must not make a path.
 	if i := strings.LastIndexAny(name, `/\`); i >= 0 {
 		name = name[i+1:]
 	}

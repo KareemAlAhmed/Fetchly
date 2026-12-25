@@ -62,10 +62,13 @@ func (s *Server) moveInQueue(j *job, to string) (changed []*job, ok bool) {
 		j  *job
 		at time.Time
 	}
+	j.mu.Lock()
+	q := j.queueLocked()
+	j.mu.Unlock()
 	var list []entry
 	for _, x := range s.jobs.all() {
 		x.mu.Lock()
-		if x.waitingLocked() {
+		if x.waitingLocked() && x.queueLocked() == q { // each queue has its own line
 			list = append(list, entry{x, x.queuedAt})
 		}
 		x.mu.Unlock()

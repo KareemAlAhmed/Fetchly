@@ -65,13 +65,15 @@ type job struct {
 	opts download.Options // Conns, Engine, PageURL, OutDir
 	out  string           // the file this job writes (reserved when created)
 
-	cancel          context.CancelFunc
-	cancelRequested bool
-	pauseRequested  bool
-	queuedAt        time.Time // when it entered the queue; the oldest starts first
-	later           bool      // waits for the scheduler: added with "Download later", or stopped by the schedule
-	replace         string    // the existing file this download replaces once complete ("overwrite"); "" = none
-	subs            []string  // subtitle languages to save next to the file
+	cancel           context.CancelFunc
+	cancelRequested  bool
+	pauseRequested   bool
+	queuedAt         time.Time // when it entered the queue; the oldest starts first
+	later            bool      // waits for the scheduler: added with "Download later", or stopped by the schedule
+	replace          string    // the existing file this download replaces once complete ("overwrite"); "" = none
+	subs             []string  // subtitle languages to save next to the file
+	queue            string    // the queue it waits in (queues.go); "" = the main queue
+	requeueRequested bool      // stopped by its queue's Stop: back to the queue, keeping its place
 }
 
 type jobView struct {
@@ -106,6 +108,7 @@ type jobView struct {
 	Error         *apiError `json:"error,omitempty"`
 	CanResume     bool      `json:"can_resume"`      // POST .../resume would continue it (paused or failed)
 	Later         bool      `json:"later,omitempty"` // paused until the schedule starts the queue (POST /v1/queue/start)
+	Queue         string    `json:"queue"`           // the queue it belongs to ("main" for the built-in one)
 	// QueuedAt orders the downloads waiting to start (queued, or later): the earliest
 	// starts first. Set only for those; POST .../move changes it.
 	QueuedAt *time.Time `json:"queued_at,omitempty"`
@@ -128,6 +131,7 @@ func (j *job) viewLocked() jobView {
 		Notes: j.notes, Error: j.err, Created: j.created, CanResume: j.canResumeLocked(), Later: j.later && j.state == statePaused,
 	}
 	v.Page = pageOnly(j.opts.PageURL)
+	v.Queue = j.queueLocked()
 	if j.waitingLocked() {
 		t := j.queuedAt
 		v.QueuedAt = &t
@@ -436,40 +440,41 @@ func (s *Server) enqueue(j *job) bool {
 	return true
 }
 
-// schedule starts queued jobs, oldest in the queue first, while fewer than
-// MaxActive are running. A lowered limit lets running jobs finish; it only
-// holds back new starts.
+// schedule starts queued jobs. Each queue starts its own, oldest in its line
+// first, while fewer than its limit are running: the main queue up to MaxActive,
+// a user's queue up to its own number while it runs (none while stopped). A
+// lowered limit lets running jobs finish; it only holds back new starts.
 func (s *Server) schedule() {
 	s.schedMu.Lock()
 	defer s.schedMu.Unlock()
 	if s.baseCtx.Err() != nil {
 		return // shutting down: queued jobs stay queued for the next start
 	}
-	running := 0
-	var queued []*job
-	var at []time.Time
+	running := map[string]int{}
+	queued := map[string][]*job{}
+	at := map[string][]time.Time{}
 	for _, j := range s.jobs.all() {
 		j.mu.Lock()
+		q := j.queueLocked()
 		switch j.state {
 		case stateRunning:
-			running++
+			running[q]++
 		case stateQueued:
-			queued = append(queued, j)
-			at = append(at, j.queuedAt)
+			queued[q] = append(queued[q], j)
+			at[q] = append(at[q], j.queuedAt)
 		}
 		j.mu.Unlock()
 	}
-	idx := make([]int, len(queued))
-	for i := range idx {
-		idx[i] = i
-	}
-	sort.SliceStable(idx, func(a, b int) bool { return at[idx[a]].Before(at[idx[b]]) })
-	for _, i := range idx {
-		if running >= s.maxActive {
-			return
-		}
-		if s.startJob(queued[i]) {
-			running++
+	for q, list := range queued {
+		limit := s.queueLimitLocked(q)
+		sortByQueuedAt(list, at[q])
+		for _, j := range list {
+			if running[q] >= limit {
+				break
+			}
+			if s.startJob(j) {
+				running[q]++
+			}
 		}
 	}
 }
@@ -585,6 +590,8 @@ func (s *Server) startJob(j *job) bool {
 			j.state, discard = stateCancelled, true
 		case j.pauseRequested:
 			j.state, j.message = statePaused, ""
+		case j.requeueRequested:
+			j.state, j.message = stateQueued, "" // its queue stopped: it keeps its place in the line
 		case s.baseCtx.Err() != nil:
 			// The engine is stopping. The download goes back to the queue (keeping
 			// its place) and continues when the engine starts again.

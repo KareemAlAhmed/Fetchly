@@ -1,0 +1,77 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Fetchly.Dialogs.QueueDialog"
+        mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="300"
+        x:Class="Fetchly.Dialogs.QueueDialog.QueueView"
+        x:DataType="vm:QueueViewModel"
+        x:CompileBindings="True"
+        Title="{Binding Title}"
+        SizeToContent="WidthAndHeight" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        WindowDecorations="None"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        Foreground="{DynamicResource Fx.Text}" FontSize="13">
+
+    <Design.DataContext>
+        <vm:QueueViewModel />
+    </Design.DataContext>
+
+    <Window.Styles>
+        <Style Selector="TextBlock.label">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Foreground" Value="{DynamicResource Fx.TextMute}" />
+        </Style>
+        <Style Selector="Border.field">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,0,4,0" />
+        </Style>
+        <Style Selector="ComboBox.field">
+            <Setter Property="Height" Value="36" />
+        </Style>
+    </Window.Styles>
+
+    <Border Width="420" Margin="48" Padding="24,20" PointerPressed="OnCardPressed"
+            CornerRadius="12" BorderThickness="1"
+            BorderBrush="{DynamicResource Fx.Line}" Background="{DynamicResource Fx.Panel}"
+            BoxShadow="0 20 60 0 #59000000">
+        <StackPanel Spacing="6">
+            <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10" />
+
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                <TextBlock Classes="label" Text="Name" VerticalAlignment="Center" Margin="0,0,14,0" />
+                <Border Grid.Column="1" Classes="field linkbox">
+                    <TextBox x:Name="NameBox" Classes="bare" Text="{Binding Name}" VerticalAlignment="Center"
+                             MaxLength="60" PlaceholderText="Like Music or Tonight" AutomationProperties.Name="Queue name">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding SaveCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                </Border>
+                <TextBlock Grid.Row="1" Classes="label" Text="At a time" VerticalAlignment="Center" Margin="0,10,14,0"
+                           IsVisible="{Binding AskMax}" />
+                <ComboBox Grid.Row="1" Grid.Column="1" Classes="pick field" Margin="0,10,0,0" HorizontalAlignment="Left" MinWidth="90"
+                          IsVisible="{Binding AskMax}"
+                          ItemsSource="{Binding MaxOptions}" SelectedItem="{Binding Max}"
+                          ToolTip.Tip="How many of this queue's downloads run at the same time while it runs"
+                          AutomationProperties.Name="Downloads at a time" />
+            </Grid>
+
+            <TextBlock Classes="mute" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0" IsVisible="{Binding AskMax}"
+                       Text="Press Start on the queue to run it. It downloads the oldest added first and starts the next one when one finishes." />
+
+            <Border IsVisible="{Binding HasError}" Background="{DynamicResource Fx.Raised}"
+                    CornerRadius="8" Padding="12,10" Margin="0,8,0,0">
+                <TextBlock Text="{Binding Error}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Fx.ErrText}" />
+            </Border>
+
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button Classes="ghost tall" Padding="16,0" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+                <Button Classes="primary tall" Padding="22,0" Content="{Binding SaveText}" Command="{Binding SaveCommand}" IsDefault="True" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>
