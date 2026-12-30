@@ -34,9 +34,6 @@ namespace Fetchly.Models
         /// <summary>The engine's queues, the main one first.</summary>
         public static Func<IReadOnlyList<QueueInfo>>? Source { get; set; }
 
-        /// <summary>The queue picked by default: the one selected in the main window's sidebar, else the main one.</summary>
-        public static Func<string?>? Preferred { get; set; }
-
         public static IReadOnlyList<QueueChoice> List()
         {
             var list = (Source?.Invoke() ?? Array.Empty<QueueInfo>())
@@ -45,7 +42,9 @@ namespace Fetchly.Models
             return list;
         }
 
-        public static QueueChoice PreferredIn(IReadOnlyList<QueueChoice> list)
-            => list.FirstOrDefault(q => q.Id == Preferred?.Invoke()) ?? list[0];
+        /// <summary>Picked at first: always the main queue, whatever the main window shows. A download
+        /// joins another queue only when the user says so.</summary>
+        public static QueueChoice DefaultIn(IReadOnlyList<QueueChoice> list)
+            => list.FirstOrDefault(q => q.Id == QueueInfo.MainId) ?? list[0];
     }
 }

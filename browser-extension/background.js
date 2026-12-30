@@ -72,6 +72,10 @@ const PLAYLIST_TYPES = ["application/vnd.apple.mpegurl", "application/x-mpegurl"
 // (Fetchly reads the page itself, with yt-dlp), not one request at a time.
 const CHUNKED_HOSTS = /(^|\.)(googlevideo\.com|youtube\.com|ytimg\.com)$/i;
 const MIN_FILE = 100 * 1024; // smaller "media" is a preview, a sound effect or an ad pixel
+// Up to this size a file is most likely the preview clip of a thumbnail. Pages with many of
+// them would bury the video the user came for, so the popup folds them away (sortOut).
+const SMALL_FILE = 1024 * 1024;
+const MAX_ITEMS = 100; // per tab
 
 function header(headers, name) {
   const h = headers?.find((x) => x.name.toLowerCase() === name);
@@ -151,9 +155,35 @@ async function saveTab(tabId, st) {
   await updateBadge(tabId, st);
 }
 
-// The count on the toolbar icon: the files found, plus the video itself on a YouTube video page.
+const isSmall = (it) => it.kind === "file" && it.size > 0 && it.size <= SMALL_FILE;
+const isStream = (it) => it.kind === "hls" || it.kind === "dash";
+
+// sortOut puts what the user most likely wants first: the video the page shows (mainKey),
+// then streams, then files, the biggest first (those of unknown size after them). Small
+// clips are set apart, unless there is nothing else (mainKey "page": the page itself is offered).
+function sortOut(items, mainKey = "") {
+  const rank = (it) => (it.key === mainKey ? 0 : isStream(it) ? 1 : it.size > 0 ? 2 : 3);
+  const sorted = [...items].sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? b.size - a.size : 0));
+  const small = sorted.filter((it) => isSmall(it) && it.key !== mainKey);
+  if (!mainKey && small.length === sorted.length) return { items: sorted, small: [] };
+  return { items: sorted.filter((it) => !small.includes(it)), small };
+}
+
+// dropOldest keeps the list at MAX_ITEMS (newest first): small clips go before anything else,
+// so a page that keeps loading previews cannot push its video off the list.
+function dropOldest(items) {
+  const out = [...items];
+  while (out.length > MAX_ITEMS) {
+    const i = out.findLastIndex(isSmall);
+    out.splice(i > 0 ? i : out.length - 1, 1); // never the one just found (0)
+  }
+  return out;
+}
+
+// The count on the toolbar icon: the files found (without the small clips), plus the video
+// itself on a YouTube video page.
 async function updateBadge(tabId, st) {
-  let n = (st ?? (await tabState(tabId))).items.length;
+  let n = sortOut((st ?? (await tabState(tabId))).items).items.length;
   try {
     if (youTubeVideo((await chrome.tabs.get(tabId)).url ?? "")) n++;
   } catch { return; } // the tab is gone
@@ -225,7 +255,7 @@ async function addItem(tabId, item) {
       if (st.items.some((x) => x.kind === item.kind && x.url.split("?")[0].replace(/[^/]*$/, "") === dir)) return;
     }
     st.items.unshift(item);
-    st.items = st.items.slice(0, 100);
+    st.items = dropOldest(st.items);
     await saveTab(tabId, st);
   });
 }
@@ -272,7 +302,76 @@ chrome.webRequest.onHeadersReceived.addListener(
 // A new page loading in the tab starts a new list (see onSendHeaders: the
 // page's own request). Not a change of address alone: many sites change it
 // while they run (history.replaceState), after their video was found.
-chrome.tabs.onRemoved.addListener((tabId) => clearTab(tabId));
+chrome.tabs.onRemoved.addListener((tabId) => { lastMain.delete(tabId); clearTab(tabId); });
+
+// ---------- the video the page shows ----------
+
+// Runs in each frame of the page: its main video player, or null. Thumbnails that play a
+// preview are small, or silent loops without controls; those count only when nothing else is
+// there and one of them is clearly the biggest (some sites play their real videos that way).
+function findMainVideo() {
+  let videos = [...document.querySelectorAll("video")];
+  if (!videos.length) { // a player inside a web component
+    for (const el of document.querySelectorAll("*")) if (el.shadowRoot) videos.push(...el.shadowRoot.querySelectorAll("video"));
+  }
+  const all = [];
+  for (const v of videos) {
+    const r = v.getBoundingClientRect();
+    if (r.width < 300 || r.height < 150 || !v.checkVisibility({ visibilityProperty: true })) continue;
+    all.push({
+      src: v.currentSrc || "", page: location.href, area: r.width * r.height,
+      preview: v.muted && v.loop && !v.controls, playing: !v.paused,
+    });
+  }
+  const weight = (v) => v.area * (v.playing ? 2 : 1);
+  const real = all.filter((v) => !v.preview).sort((a, b) => weight(b) - weight(a));
+  if (real.length) return real[0];
+  all.sort((a, b) => b.area - a.area);
+  return all.length && (all.length === 1 || all[0].area > all[1].area * 1.8) ? all[0] : null;
+}
+
+const lastMain = new Map(); // tabId -> { at, video }: the popup asks again each time the list grows
+async function mainVideo(tabId) {
+  const c = lastMain.get(tabId);
+  if (c && Date.now() - c.at < 2000) return c.video;
+  let video = null;
+  try {
+    const frames = await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, func: findMainVideo });
+    const found = frames.map((f) => f.result).filter(Boolean);
+    found.sort((a, b) => a.preview - b.preview || b.area * (b.playing ? 2 : 1) - a.area * (a.playing ? 2 : 1));
+    video = found[0] ?? null;
+  } catch { /* a page the extension may not read */ }
+  lastMain.set(tabId, { at: Date.now(), video });
+  return video;
+}
+
+// mainItem finds the list's item for the video the page shows. One the list missed is added,
+// from the address its player uses. A player fed by a script (a blob: address) with no stream
+// on the list gives a "page" item: Fetchly then reads the page itself. null: no main video,
+// or it cannot be told which stream it plays.
+async function mainItem(tabId, page) {
+  const v = await mainVideo(tabId);
+  if (!v) return null;
+  const { items } = await tabState(tabId);
+  if (!/^https?:/i.test(v.src)) {
+    const streams = items.filter(isStream);
+    if (streams.length) return streams.length === 1 ? streams[0] : null;
+    return { key: "page", kind: "page", url: page.url, filename: page.title || page.url, format: "Page", mime: "video/mp4", size: 0 };
+  }
+  const key = fileKey(v.src);
+  const dir = (u) => u.split("?")[0].replace(/[^/]*$/, "");
+  const kind = mediaKind(v.src, "") || "file";
+  const known = items.find((x) => x.key === key) ?? items.find((x) => kind !== "file" && x.kind === kind && dir(x.url) === dir(v.src));
+  if (known) return known;
+  if (CHUNKED_HOSTS.test(new URL(v.src).hostname)) return null;
+  const cookie = await cookiesFor(v.src);
+  const item = {
+    key, url: v.src, kind, mime: "", size: 0, filename: fileNameFrom([], v.src), format: formatOf(kind, v.src, "video/mp4"),
+    headers: { Referer: v.page, "User-Agent": navigator.userAgent, ...(cookie ? { Cookie: cookie } : {}) }, at: Date.now(),
+  };
+  await addItem(tabId, item);
+  return item;
+}
 
 // ---------- handing things to Fetchly ----------
 
@@ -355,7 +454,7 @@ async function sendPage(tabId) {
     body = r?.result ?? "";
   } catch { /* a page the extension may not read (the Web Store, say): the address is enough */ }
   const st = await tabState(tabId);
-  await call("send", { kind: "page", page_url: page.url, page_title: page.title, page_body: body, items: st.items.map(forFetchly), cookies: await siteCookies(page.url) }, 15000);
+  await call("send", { kind: "page", page_url: page.url, page_title: page.title, page_body: body, items: sortOut(st.items).items.map(forFetchly), cookies: await siteCookies(page.url) }, 15000);
 }
 
 const LINK_EXT = /\.(zip|rar|7z|tar|gz|bz2|xz|exe|msi|dmg|pkg|deb|rpm|apk|iso|img|bin|pdf|epub|docx?|xlsx?|pptx?|mp4|m4v|webm|mkv|mov|avi|flv|wmv|mp3|m4a|aac|ogg|opus|wav|flac|jpe?g|png|gif|webp|torrent)$/i;
@@ -733,16 +832,19 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   (async () => {
     switch (msg.op) {
       case "state": {
-        const [st, h, mon, page, { lastKept }] = await Promise.all([tabState(msg.tabId), hello(), monitoring(), pageOf(msg.tabId), chrome.storage.session.get("lastKept")]);
-        const items = [...st.items];
-        if (youTubeVideo(page.url)) {
+        const [h, mon, page, { lastKept }] = await Promise.all([hello(), monitoring(), pageOf(msg.tabId), chrome.storage.session.get("lastKept")]);
+        const yt = youTubeVideo(page.url);
+        const main = yt ? null : await mainItem(msg.tabId, page);
+        const { items, small } = sortOut((await tabState(msg.tabId)).items, main?.key);
+        if (main?.kind === "page") items.unshift(main);
+        if (yt) {
           // The video itself, first: its ⤓ hands the page to Fetchly, which lists the qualities.
-          items.unshift({ key: "page", kind: "page", url: youTubeVideo(page.url), filename: youTubeTitle(page.title), format: "YouTube", mime: "video/mp4", size: 0 });
+          items.unshift({ key: "page", kind: "page", url: yt, filename: youTubeTitle(page.title), format: "YouTube", mime: "video/mp4", size: 0 });
           // Let Fetchly start looking the video up now, while the user reads the list:
           // by the time ⤓ is clicked the qualities are (nearly) ready.
-          if (h.running) prefetch(youTubeVideo(page.url));
+          if (h.running) prefetch(yt);
         }
-        return { items, fetchly: h, monitor: mon, lastKept: lastKept ?? null };
+        return { items, small, mainKey: main?.key ?? "", fetchly: h, monitor: mon, lastKept: lastKept ?? null };
       }
       case "send": await sendMedia(msg.tabId, msg.keys); return {};
       case "page": await sendPage(msg.tabId); return {};

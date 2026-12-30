@@ -59,6 +59,8 @@ Then `POST /v1/downloads` `{"scan_id":"...","select":"3"}` (or `"1+8"` for video
 - `POST /v1/downloads/{id}/pause` stops a running download and keeps what it has, or takes a queued one out of the queue (`409 job_not_running` otherwise)
 - `POST /v1/downloads/{id}/resume` puts a paused or failed one back in the queue; it continues from where it stopped (`409 job_not_resumable` otherwise)
 - `POST /v1/downloads/{id}/cancel` stops a running download, or discards a queued, paused or failed one; temp files are deleted
+- `POST /v1/downloads/{id}/queue` `{"queue":"<id>"}` moves a download to the back of another queue's line. One that is downloading stops and waits there, unless that queue runs and has a slot free. A paused or failed one waits in line too, except in `main`, where it stays paused.
+- `GET`/`POST /v1/queues`, `PATCH`/`DELETE /v1/queues/{qid}`; `POST /v1/queues/{qid}/start` runs a queue (its paused and failed downloads join the line too), `/stop` sends what it is downloading back to the line
 - `DELETE /v1/downloads/{id}` removes a row that is not running (a paused or failed one's temp files go with it; `409 job_active` while running)
 - `GET /v1/health` version and whether ffmpeg / yt-dlp were found
 - `GET /v1/settings` -> `{"max_active":3}`; `PUT /v1/settings` `{"max_active":n}` (1-16) changes how many downloads run at once

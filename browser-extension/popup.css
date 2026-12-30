@@ -99,6 +99,9 @@ header {
 .get:hover { color: var(--text); background: #3a3e45; }
 .get svg { display: block; }
 
+.main { color: #93c5fd; }
+.smallclips { border-top: 1px solid var(--line); color: var(--mute); font-size: 12px; }
+
 .empty { padding: 22px 18px; color: var(--mute); text-align: center; }
 
 .actions {

@@ -58,7 +58,7 @@ public partial class MainViewModel
     /// <summary>The queue picked in the sidebar: the list shows only its downloads (null = every queue).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ListTitle), nameof(HasQueueSelected), nameof(HasCustomQueue), nameof(IsMainQueueOrNone),
-        nameof(CanStartQueue), nameof(CanStopQueue), nameof(QueueStateText))]
+        nameof(CanStartQueue), nameof(CanStopQueue), nameof(QueueStateText), nameof(EditQueueText), nameof(EditQueueTip))]
     public partial QueueItem? SelectedQueue { get; set; }
 
     public bool HasQueueSelected => SelectedQueue != null;
@@ -69,6 +69,10 @@ public partial class MainViewModel
     public bool CanStartQueue => SelectedQueue is { BuiltIn: false, Running: false };
     public bool CanStopQueue => SelectedQueue is { BuiltIn: false, Running: true };
     public string QueueStateText => SelectedQueue == null ? "" : SelectedQueue.BuiltIn ? "Always runs" : SelectedQueue.Running ? "Running" : "Stopped";
+
+    // The main queue's number at a time is the header's picker, so there is only its name to edit.
+    public string EditQueueText => HasCustomQueue ? "Edit…" : "Rename…";
+    public string EditQueueTip => HasCustomQueue ? "Change this queue's name and how many it downloads at a time" : "Rename this queue";
 
     /// <summary>The picked queue's own limit (one of the user's queues).</summary>
     [ObservableProperty] public partial AtOnceOption? QueueAtOnce { get; set; }
@@ -170,9 +174,12 @@ public partial class MainViewModel
     // ---------- commands ----------
 
     [RelayCommand]
-    private async Task NewQueue()
+    private Task NewQueue() => MakeQueueAsync();
+
+    /// <summary>Asks for a new queue and shows it; its id, or null when the user changed their mind.</summary>
+    private async Task<string?> MakeQueueAsync()
     {
-        if (_api == null || MainWindow() is not { } owner) return;
+        if (_api == null || MainWindow() is not { } owner) return null;
         var api = _api;
         string? made = null;
         var vm = new QueueViewModel("New queue", "", 1, askMax: true, "Create", async (name, max) =>
@@ -180,17 +187,22 @@ public partial class MainViewModel
             using (ApiService.Because("New queue: Create"))
                 made = (await api.CreateQueueAsync(name, max)).Id;
         });
-        if (await QueueView.ShowAsync(owner, vm) && made != null)
-            SelectedQueue = Queues.FirstOrDefault(q => q.Id == made) ?? SelectedQueue;   // the "queues" event may come later
-        if (made != null && SelectedQueue?.Id != made) _pendingSelect = made;
+        await QueueView.ShowAsync(owner, vm);
+        if (made == null) return null;
+        if (Queues.FirstOrDefault(q => q.Id == made) is { } item) SelectedQueue = item;
+        else _pendingSelect = made;   // the "queues" event may come later
+        return made;
     }
 
     private string? _pendingSelect;   // a queue just made, to select once the engine lists it
 
+    // The queue commands are for the queue given (the sidebar's right-click menu), else the one picked.
+
     [RelayCommand]
-    private async Task EditQueue()
+    private async Task EditQueue(QueueItem? q)
     {
-        if (_api == null || SelectedQueue is not { } q || MainWindow() is not { } owner) return;
+        q ??= SelectedQueue;
+        if (_api == null || q == null || MainWindow() is not { } owner) return;
         var api = _api;
         var vm = new QueueViewModel(q.BuiltIn ? "Rename queue" : "Edit queue", q.Name, q.Max, askMax: !q.BuiltIn, "Save", async (name, max) =>
         {
@@ -204,26 +216,29 @@ public partial class MainViewModel
     }
 
     [RelayCommand]
-    private Task StartQueue()
+    private Task StartQueue(QueueItem? q)
     {
-        if (SelectedQueue is not { BuiltIn: false } q) return Task.CompletedTask;
+        q ??= SelectedQueue;
+        if (q is not { BuiltIn: false }) return Task.CompletedTask;
         using (ApiService.Because("Queue: Start"))
             return QueueCall(() => _api!.RunQueueAsync(q.Id, true), "start the queue");
     }
 
     [RelayCommand]
-    private Task StopQueue()
+    private Task StopQueue(QueueItem? q)
     {
-        if (SelectedQueue is not { BuiltIn: false } q) return Task.CompletedTask;
+        q ??= SelectedQueue;
+        if (q is not { BuiltIn: false }) return Task.CompletedTask;
         using (ApiService.Because("Queue: Stop"))
             return QueueCall(() => _api!.RunQueueAsync(q.Id, false), "stop the queue");
     }
 
     /// <summary>Deletes the picked queue; its downloads move to the main queue (nothing is lost).</summary>
     [RelayCommand]
-    private Task DeleteQueue()
+    private Task DeleteQueue(QueueItem? q)
     {
-        if (SelectedQueue is not { BuiltIn: false } q) return Task.CompletedTask;
+        q ??= SelectedQueue;
+        if (q is not { BuiltIn: false }) return Task.CompletedTask;
         using (ApiService.Because("Queue: Delete"))
             return QueueCall(() => _api!.DeleteQueueAsync(q.Id), "delete the queue");
     }
@@ -234,9 +249,6 @@ public partial class MainViewModel
         try { await call(); }
         catch (Exception ex) { ShowNotice($"Could not {what}: " + ApiService.Describe(ex)); }
     }
-
-    /// <summary>The queue new downloads join from the batch and "Download all" lists: the one picked in the sidebar.</summary>
-    private string? TargetQueue() => SelectedQueue?.Id;
 
     private void AttachQueues(DownloadManager downloads)
     {
@@ -251,6 +263,5 @@ public partial class MainViewModel
         };
         OnQueuesChanged(downloads.Queues);
         QueueChoices.Source = () => downloads.Queues;
-        QueueChoices.Preferred = () => SelectedQueue?.Id;
     }
 }

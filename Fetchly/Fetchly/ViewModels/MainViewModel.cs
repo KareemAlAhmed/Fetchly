@@ -91,6 +91,8 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ListTitle))]
     public partial FilterItem? SelectedKind { get; set; }
 
+    /// <summary>The one selected download, shown in the details pane; null when none or several are
+    /// (see <see cref="SelectedRows"/>).</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelection), nameof(HasNoSelection))]
     public partial JobRowViewModel? SelectedRow { get; set; }
 
@@ -494,7 +496,6 @@ public partial class MainViewModel : ViewModelBase
         _watched.Remove(id);
         if (_progress.TryGetValue(id, out var w)) w.Close();
         if (!_byId.Remove(id, out var row)) return;
-        if (SelectedRow == row) SelectedRow = null;
         Refresh();
         CheckWhenDone();
     }
@@ -532,7 +533,8 @@ public partial class MainViewModel : ViewModelBase
             .ThenByDescending(r => r.Order)
             .ToList();
 
-        var selected = SelectedRow;   // a moved row can lose the ListBox selection: put it back
+        var selected = SelectedRows;   // a moved row can lose the ListBox selection: put it back
+        _refreshing = true;
         var keep = wanted.ToHashSet();
         for (int i = Rows.Count - 1; i >= 0; i--)
             if (!keep.Contains(Rows[i])) Rows.RemoveAt(i);
@@ -543,7 +545,8 @@ public partial class MainViewModel : ViewModelBase
             if (at >= 0) Rows.Move(at, i);
             else Rows.Insert(i, wanted[i]);
         }
-        if (selected != null && keep.Contains(selected) && SelectedRow != selected) SelectedRow = selected;
+        _refreshing = false;
+        Select(selected.Where(keep.Contains).ToList());
 
         IsEmpty = Rows.Count == 0;
         EmptyText = _byId.Count == 0
@@ -758,14 +761,13 @@ public partial class MainViewModel : ViewModelBase
         var api = _api;
         var downloads = _downloads;
         var categories = Settings.Categories.Load();
-        var target = TargetQueue();   // the queue picked in the sidebar when the batch opened
         var vm = new Dialogs.BatchDialog.BatchViewModel(async (url, later, ct) =>
         {
             var scan = await api.ScanLinkAsync(url, ct);
             var item = scan.Items?.FirstOrDefault(i => i.Kind == "video") ?? scan.Items?.FirstOrDefault(i => i.Kind == "audio") ?? scan.Items?.FirstOrDefault();
             if (item == null) throw new InvalidOperationException("Nothing to download was found there.");
             var folder = Settings.Categories.ForFile(categories, item.Kind, item.Variants?.FirstOrDefault()?.Format).FolderPath;
-            var job = await api.StartDownloadAsync(scan.ScanId, "best", null, folder, AppSettings.LoadConnections(), later, ct, ManyOnExists(), queue: target);
+            var job = await api.StartDownloadAsync(scan.ScanId, "best", null, folder, AppSettings.LoadConnections(), later, ct, ManyOnExists());
             downloads.Track(job);
             Started(job, later, showWindow: false);   // a window per file would bury the screen
         }, pasted);
@@ -810,7 +812,7 @@ public partial class MainViewModel : ViewModelBase
             },
             start: async (scanId, select, folder, later) =>
             {
-                var job = await api.StartDownloadAsync(scanId, select, null, folder, AppSettings.LoadConnections(), later, default, ManyOnExists(), queue: TargetQueue());
+                var job = await api.StartDownloadAsync(scanId, select, null, folder, AppSettings.LoadConnections(), later, default, ManyOnExists());
                 downloads.Track(job);   // shows in the list at once
                 Started(job, later, showWindow: false);   // "Download all": no window per file
                 return job;

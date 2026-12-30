@@ -81,7 +81,7 @@ namespace Fetchly.Dialogs.NewDownloadDialog
             RecentFolders = AppSettings.LoadRecentFolders();
             Segments = AppSettings.LoadConnections();
             Queues = QueueChoices.List();
-            SelectedQueue = QueueChoices.PreferredIn(Queues);
+            SelectedQueue = QueueChoices.DefaultIn(Queues);
 
             _quiet = true;
             FileName = args.Title;

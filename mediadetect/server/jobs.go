@@ -73,7 +73,7 @@ type job struct {
 	replace          string    // the existing file this download replaces once complete ("overwrite"); "" = none
 	subs             []string  // subtitle languages to save next to the file
 	queue            string    // the queue it waits in (queues.go); "" = the main queue
-	requeueRequested bool      // stopped by its queue's Stop: back to the queue, keeping its place
+	requeueRequested bool      // stopped by its queue's Stop, or by joining a queue: back to the line at queuedAt
 }
 
 type jobView struct {
@@ -516,7 +516,7 @@ func (s *Server) startJob(j *job) bool {
 	j.speedHist = nil
 	j.etaT0, j.etaB0 = time.Time{}, 0
 	j.notice, j.noticeUntil = "", time.Time{}
-	j.cancelRequested, j.pauseRequested = false, false
+	j.cancelRequested, j.pauseRequested, j.requeueRequested = false, false, false
 	req, opts := j.req, j.opts
 	j.mu.Unlock()
 	opts.OutPath, opts.Resumable = j.out, true

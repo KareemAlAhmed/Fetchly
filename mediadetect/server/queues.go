@@ -22,6 +22,10 @@ import (
 // it was running go back to the front of its line. The limits are independent:
 // a running queue does not take slots from the main one.
 //
+// A download put in a queue is the queue's to run: one that was downloading
+// stops and waits in line there (unless the queue runs and has a slot free),
+// and Start also takes up the queue's paused and failed downloads.
+//
 // The queue list is saved to <StateDir>/queues.json.
 
 const (
@@ -347,6 +351,7 @@ func (s *Server) handleQueueRun(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("qid")
 	if run {
 		s.note("started queue %s %q", id, name)
+		s.lineUpQueue(id)
 	} else {
 		s.note("stopped queue %s %q", id, name)
 		s.holdQueue(id)
@@ -354,6 +359,40 @@ func (s *Server) handleQueueRun(w http.ResponseWriter, r *http.Request) {
 	s.queuesChanged()
 	s.schedule()
 	writeJSON(w, http.StatusOK, s.queueView(id))
+}
+
+// lineUpQueue puts q's paused and failed downloads in its line, for Start: the
+// user starts a queue to get all of it. Those with a place keep it; the others
+// follow in the order they were made.
+func (s *Server) lineUpQueue(q string) {
+	var moved []*job
+	s.schedMu.Lock()
+	for _, j := range s.jobs.all() {
+		j.mu.Lock()
+		if j.queueLocked() == q && j.canResumeLocked() {
+			at := j.queuedAt
+			if at.IsZero() {
+				at = j.created
+			}
+			j.waitLocked(at)
+			moved = append(moved, j)
+		}
+		j.mu.Unlock()
+	}
+	s.schedMu.Unlock()
+	for _, j := range moved {
+		s.hub.publish("job", j.view())
+	}
+	if len(moved) > 0 {
+		s.saveJobs()
+	}
+}
+
+// waitLocked makes a paused or failed job wait in its queue's line, at at.
+// j.mu must be held.
+func (j *job) waitLocked(at time.Time) {
+	j.state, j.queuedAt, j.later = stateQueued, at, false
+	j.err, j.message, j.speed = nil, "", 0
 }
 
 // holdQueue sends the downloads q is running back to its line, keeping their
@@ -416,8 +455,25 @@ type toQueueRequest struct {
 	Queue string `json:"queue"`
 }
 
-// handleDownloadToQueue moves a download to another queue. One waiting joins
-// the back of the new line; one running keeps running (and counts there).
+// roomInLocked: q would start one more download now. s.schedMu must be held,
+// and no job's lock.
+func (s *Server) roomInLocked(q string) bool {
+	running := 0
+	for _, j := range s.jobs.all() {
+		j.mu.Lock()
+		if j.state == stateRunning && j.queueLocked() == q {
+			running++
+		}
+		j.mu.Unlock()
+	}
+	return running < s.queueLimitLocked(q)
+}
+
+// handleDownloadToQueue moves a download to another queue, to the back of its
+// line. One that is downloading stops and waits there, except when the queue
+// runs and has a slot free (it would be started again at once). A paused or
+// failed one waits in line too, but in the main queue, which always runs, it
+// stays as it is: moving it there is not a request to start it.
 func (s *Server) handleDownloadToQueue(w http.ResponseWriter, r *http.Request) {
 	j := s.jobOr404(w, r)
 	if j == nil {
@@ -436,13 +492,29 @@ func (s *Server) handleDownloadToQueue(w http.ResponseWriter, r *http.Request) {
 	if q == mainQueue {
 		q = ""
 	}
+	name := req.Queue
+	if name == "" {
+		name = mainQueue
+	}
 	s.schedMu.Lock() // not while a pass is starting jobs
+	room := s.roomInLocked(name)
 	j.mu.Lock()
 	changed := j.queue != q
 	if changed {
 		j.queue = q
-		if j.waitingLocked() {
-			j.queuedAt = time.Now()
+		switch now := time.Now(); {
+		case j.state == stateRunning:
+			if j.requeueRequested || !room {
+				j.queuedAt = now
+				if !j.cancelRequested && !j.pauseRequested && !j.requeueRequested {
+					j.requeueRequested = true
+					j.cancel()
+				}
+			}
+		case q != "" && j.canResumeLocked():
+			j.waitLocked(now)
+		case j.waitingLocked():
+			j.queuedAt = now
 		}
 	}
 	j.mu.Unlock()

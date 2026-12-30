@@ -2,9 +2,11 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using Fetchly.Controls;
 using Fetchly.Settings;
 using Fetchly.ViewModels;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Fetchly.Views;
@@ -23,6 +25,80 @@ public partial class MainWindow : Window
         RestorePlace();
         PositionChanged += (_, _) => NotePlace();
         Resized += (_, _) => NotePlace();
+    }
+
+    // ---------- the list's selection and the right-click menus ----------
+
+    private MainViewModel? _vm;
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_vm != null) _vm.SelectRequested -= SelectRows;
+        _vm = DataContext as MainViewModel;
+        if (_vm != null) _vm.SelectRequested += SelectRows;
+    }
+
+    private void OnJobsSelectionChanged(object? sender, SelectionChangedEventArgs e)
+        => _vm?.OnListSelection(JobsList.Selection.SelectedItems.OfType<JobRowViewModel>());
+
+    /// <summary>Puts the selection back after the rows moved (the list drops moved rows from it).</summary>
+    private void SelectRows(IReadOnlyList<JobRowViewModel> rows)
+    {
+        var sel = JobsList.Selection;
+        if (sel.SelectedItems.OfType<JobRowViewModel>().ToHashSet().SetEquals(rows)) return;
+        sel.BeginBatchUpdate();
+        sel.Clear();
+        foreach (var r in rows)
+            if (_vm!.Rows.IndexOf(r) is var i and >= 0) sel.Select(i);
+        sel.EndBatchUpdate();
+    }
+
+    private void OnJobsContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        e.Handled = true;
+        if (_vm == null || RowUnder(e) is not { DataContext: JobRowViewModel row } item) return;   // empty space: no menu
+        // On a selected row the menu is for the whole selection; on another one, for that one alone.
+        if (!_vm.SelectedRows.Contains(row)) JobsList.SelectedItem = row;
+        ShowMenu(_vm.MenuFor(_vm.SelectedRows), item, e);
+    }
+
+    private void OnQueuesContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        e.Handled = true;
+        if (_vm == null) return;
+        var item = RowUnder(e);
+        ShowMenu(_vm.MenuFor(item?.DataContext as QueueItem), item ?? (Control)sender!, e);
+    }
+
+    private static ListBoxItem? RowUnder(ContextRequestedEventArgs e)
+        => (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true);
+
+    /// <summary>At the pointer, or under the row when the keyboard asked (Menu key, Shift+F10).</summary>
+    private static void ShowMenu(IReadOnlyList<MenuCommand> commands, Control at, ContextRequestedEventArgs e)
+    {
+        if (commands.Count == 0) return;
+        var menu = new MenuFlyout();
+        foreach (var c in commands) menu.Items.Add(ItemFor(c));
+        if (e.TryGetPosition(at, out _)) menu.ShowAt(at, showAtPointer: true);
+        else
+        {
+            menu.Placement = PlacementMode.BottomEdgeAlignedLeft;
+            menu.ShowAt(at);
+        }
+    }
+
+    private static Control ItemFor(MenuCommand c)
+    {
+        if (ReferenceEquals(c, MenuCommand.Separator)) return new Separator();
+        var item = new MenuItem { Header = new TextBlock { Text = c.Text }, IsEnabled = c.Enabled };
+        Avalonia.Automation.AutomationProperties.SetName(item, c.Text);
+        var icon = c.Checked ? Icons.Check : c.Icon;
+        if (icon != null) item.Icon = new StrokeIcon { Data = icon, Width = 16, Height = 16 };
+        if (c.Children != null)
+            foreach (var child in c.Children) item.Items.Add(ItemFor(child));
+        if (c.Run is { } run) item.Click += (_, _) => _ = run();
+        return item;
     }
 
     /// <summary>Puts the window where it was last time, unless that is off every screen now

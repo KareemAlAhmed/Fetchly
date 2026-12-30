@@ -189,3 +189,105 @@ func TestQueuesAreSaved(t *testing.T) {
 		t.Fatalf("download after restart: %v %v", m["queue"], m["state"])
 	}
 }
+
+// A download put in a stopped queue stops, also when it was downloading, and
+// runs once the queue is started.
+func TestAddingToAStoppedQueueStopsTheDownload(t *testing.T) {
+	e := slowEnv(t, 2)
+	q := e.newQueue("Q", 1)
+	a := e.add()
+	e.waitState(a, "running")
+	if code, m, raw := e.do("POST", "/v1/downloads/"+a+"/queue", map[string]any{"queue": q}); code != 200 || m["queue"] != q {
+		t.Fatalf("move: %d %s", code, raw)
+	}
+	e.waitState(a, "queued")
+	time.Sleep(100 * time.Millisecond)
+	if s := e.state(a); s != "queued" {
+		t.Fatalf("a is %s in a stopped queue", s)
+	}
+	e.do("POST", "/v1/queues/"+q+"/start", nil)
+	e.waitState(a, "completed")
+}
+
+// In a started queue a download joins the line: it goes on when a slot is free,
+// and otherwise stops and waits for its turn.
+func TestAddingToAStartedQueueWaitsItsTurn(t *testing.T) {
+	e := slowEnv(t, 3)
+	q := e.newQueue("Q", 1)
+	e.do("POST", "/v1/queues/"+q+"/start", nil)
+	a, b := e.add(), e.add()
+	e.waitState(a, "running")
+	e.waitState(b, "running")
+	e.do("POST", "/v1/downloads/"+a+"/queue", map[string]any{"queue": q})
+	e.do("POST", "/v1/downloads/"+b+"/queue", map[string]any{"queue": q})
+	if s := e.state(a); s != "running" {
+		t.Fatalf("a is %s, though the queue had a slot free", s)
+	}
+	e.waitState(b, "queued")
+	if s := e.state(a); s != "running" {
+		t.Fatalf("a is %s", s)
+	}
+	e.waitState(b, "completed")
+	if s := e.state(a); s != "completed" {
+		t.Fatalf("b ran before a was done (%s)", s)
+	}
+}
+
+// Start takes up everything in the queue: what the user paused by hand, and
+// what was added with "Download later".
+func TestStartTakesUpPausedDownloads(t *testing.T) {
+	e := slowEnv(t, 3)
+	q := e.newQueue("Q", 2)
+	a, b := e.add(), e.add()
+	for _, id := range []string{a, b} {
+		e.do("POST", "/v1/downloads/"+id+"/pause", nil)
+		e.waitState(id, "paused")
+		e.do("POST", "/v1/downloads/"+id+"/queue", map[string]any{"queue": q})
+		if s := e.state(id); s != "queued" {
+			t.Fatalf("a paused download added to a queue is %s, want waiting in line", s)
+		}
+	}
+	e.do("POST", "/v1/downloads/"+b+"/pause", nil) // paused inside the queue
+	_, m, _ := e.do("POST", "/v1/scan", map[string]any{"url": e.media.URL + "/page", "probe": false})
+	_, dm, _ := e.do("POST", "/v1/downloads", map[string]any{"scan_id": m["scan_id"], "select": "best", "conns": 1, "queue": q, "paused": true})
+	later := dm["id"].(string)
+
+	e.do("POST", "/v1/queues/"+q+"/start", nil)
+	for _, id := range []string{a, b, later} {
+		if j := e.waitState(id, "completed", "failed"); j["state"] != "completed" {
+			t.Fatalf("%s: %v", id, j)
+		}
+	}
+	// Moving a paused one to the main queue does not start it.
+	c := e.add()
+	e.do("POST", "/v1/downloads/"+c+"/pause", nil)
+	e.waitState(c, "paused")
+	e.do("POST", "/v1/queues/"+q+"/stop", nil)
+	e.do("POST", "/v1/downloads/"+c+"/queue", map[string]any{"queue": q})
+	e.do("POST", "/v1/downloads/"+c+"/pause", nil)
+	e.do("POST", "/v1/downloads/"+c+"/queue", map[string]any{"queue": "main"})
+	if s := e.state(c); s != "paused" {
+		t.Fatalf("c is %s after moving to main", s)
+	}
+}
+
+// Stopped once by its queue, a download that later fails for real must end as
+// failed, not go back to the line for ever.
+func TestFailureAfterAQueueStopIsAFailure(t *testing.T) {
+	e := slowEnv(t, 1)
+	q := e.newQueue("Q", 1)
+	e.do("POST", "/v1/queues/"+q+"/start", nil)
+	a := e.addTo(q)
+	e.waitState(a, "running")
+	e.do("POST", "/v1/queues/"+q+"/stop", nil)
+	e.waitState(a, "queued")
+	e.do("POST", "/v1/queues/"+q+"/start", nil)
+	e.waitState(a, "running")
+	j := e.srv.jobs.get(a)
+	j.mu.Lock()
+	back := j.requeueRequested
+	j.mu.Unlock()
+	if back {
+		t.Fatal("the restarted download would still go back to the line when it fails")
+	}
+}

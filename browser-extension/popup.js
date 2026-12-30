@@ -93,10 +93,12 @@ function label(it, pageTitle, pageUrl) {
 
 const DOWNLOAD_ICON = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg>';
 
+let showSmall = false; // the small clips are unfolded (until the popup closes)
+
 function render(state, pageTitle, pageUrl) {
   const list = $("list");
   list.textContent = "";
-  for (const it of state.items) {
+  for (const it of showSmall ? [...state.items, ...state.small] : state.items) {
     const li = document.createElement("li");
     li.className = "item";
     const audio = /^audio\//.test(it.mime) || /^(MP3|M4A|AAC|OGG|OPUS|WAV|FLAC)$/.test(it.format);
@@ -104,13 +106,14 @@ function render(state, pageTitle, pageUrl) {
       <div class="thumb">${audio ? "♪" : "▶"}</div>
       <div class="body">
         <div class="name"></div>
-        <div class="meta"><span class="badge"></span><span class="size"></span></div>
+        <div class="meta"><span class="badge"></span><span class="size"></span><span class="main" hidden>The video on this page</span></div>
       </div>
       <button class="get" type="button" title="Download with Fetchly">${DOWNLOAD_ICON}</button>`;
     li.querySelector(".name").textContent = label(it, pageTitle, pageUrl);
     li.querySelector(".name").title = it.url;
     li.querySelector(".badge").textContent = it.format;
     li.querySelector(".size").textContent = size(it.size);
+    li.querySelector(".main").hidden = !state.mainKey || it.key !== state.mainKey;
     li.querySelector(".get").addEventListener("click", async () => {
       if (it.kind === "page") toast("Asking Fetchly to read the video…");
       const r = await ask(it.kind === "page" ? { op: "page" } : { op: "send", keys: [it.key] });
@@ -118,6 +121,9 @@ function render(state, pageTitle, pageUrl) {
     });
     list.appendChild(li);
   }
+  const n = state.small.length;
+  $("small").hidden = n === 0;
+  $("small").textContent = `${n} small clip${n === 1 ? "" : "s"} (1 MB or less) · ${showSmall ? "Hide" : "Show"}`;
   $("empty").hidden = state.items.length > 0;
   $("count").hidden = state.items.length === 0;
   $("count").textContent = state.items.length;
@@ -159,6 +165,8 @@ async function refresh() {
   const r = await ask({ op: "state" });
   if (r.ok) render(r, tab.title, tab.url);
 }
+
+$("small").addEventListener("click", () => { showSmall = !showSmall; refresh(); });
 
 $("more").addEventListener("click", async () => {
   toast("Asking Fetchly to read the page…");
